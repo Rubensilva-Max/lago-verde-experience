@@ -1,13 +1,27 @@
 /* =====================================================
    LAGO VERDE EXPERIENCE
-   Animações cinematográficas + Three.js + GSAP
+   SISTEMA COMPLETO DE ANIMAÇÕES
+   GSAP + SCROLLTRIGGER + THREE.JS
 ===================================================== */
 
 document.addEventListener("DOMContentLoaded", () => {
+
   const isMobile = window.innerWidth <= 768;
   const reduceMotion = window.matchMedia(
     "(prefers-reduced-motion: reduce)"
   ).matches;
+
+  let heroRenderer;
+  let heroScene;
+  let heroCamera;
+  let heroParticles;
+
+  let objectRenderer;
+  let objectScene;
+  let objectCamera;
+  let flowerGroup;
+
+  let animationStarted = false;
 
   /* =====================================================
      1. LOADER
@@ -17,25 +31,43 @@ document.addEventListener("DOMContentLoaded", () => {
 
   document.body.classList.add("loading");
 
-  window.addEventListener("load", () => {
+  function finishLoading() {
+
+    if (animationStarted) return;
+    animationStarted = true;
+
     if (window.gsap && loader) {
+
       gsap.to(loader, {
         opacity: 0,
         duration: 1,
-        delay: 0.4,
+        delay: 0.3,
         ease: "power2.inOut",
+
         onComplete: () => {
           loader.style.display = "none";
           document.body.classList.remove("loading");
           startExperience();
         }
       });
+
     } else {
+
       if (loader) loader.style.display = "none";
+
       document.body.classList.remove("loading");
+
       startExperience();
     }
-  });
+  }
+
+  if (document.readyState === "complete") {
+    finishLoading();
+  } else {
+    window.addEventListener("load", finishLoading, {
+      once: true
+    });
+  }
 
   /* =====================================================
      2. MENU MOBILE
@@ -45,21 +77,32 @@ document.addEventListener("DOMContentLoaded", () => {
   const nav = document.querySelector(".nav");
 
   if (menuToggle && nav) {
+
+    menuToggle.setAttribute("aria-expanded", "false");
+
     menuToggle.addEventListener("click", () => {
+
       menuToggle.classList.toggle("active");
       nav.classList.toggle("open");
 
       const isOpen = nav.classList.contains("open");
+
       menuToggle.setAttribute("aria-expanded", isOpen);
     });
 
     nav.querySelectorAll("a").forEach(link => {
+
       link.addEventListener("click", () => {
+
         menuToggle.classList.remove("active");
         nav.classList.remove("open");
+
         menuToggle.setAttribute("aria-expanded", "false");
+
       });
+
     });
+
   }
 
   /* =====================================================
@@ -69,12 +112,14 @@ document.addEventListener("DOMContentLoaded", () => {
   const header = document.querySelector(".header");
 
   function updateHeader() {
+
     if (!header) return;
 
     header.classList.toggle(
       "scrolled",
       window.scrollY > 70
     );
+
   }
 
   window.addEventListener("scroll", updateHeader, {
@@ -84,11 +129,13 @@ document.addEventListener("DOMContentLoaded", () => {
   updateHeader();
 
   /* =====================================================
-     4. SCROLL SUAVE
+     4. NAVEGAÇÃO SUAVE
   ===================================================== */
 
   document.querySelectorAll('a[href^="#"]').forEach(link => {
+
     link.addEventListener("click", event => {
+
       const targetId = link.getAttribute("href");
 
       if (!targetId || targetId === "#") return;
@@ -103,38 +150,45 @@ document.addEventListener("DOMContentLoaded", () => {
         behavior: reduceMotion ? "auto" : "smooth",
         block: "start"
       });
+
     });
+
   });
 
   /* =====================================================
-     5. EXPERIÊNCIA VISUAL
+     5. INICIALIZAÇÃO
   ===================================================== */
 
   function startExperience() {
+
     createHeroParticles();
     create3DObject();
 
-    if (!window.gsap || !window.ScrollTrigger || reduceMotion) {
+    if (
+      !window.gsap ||
+      !window.ScrollTrigger ||
+      reduceMotion
+    ) {
       return;
     }
 
     gsap.registerPlugin(ScrollTrigger);
 
-    gsapAnimations();
-    scrollAnimations();
+    startHeroAnimations();
+    startScrollAnimations();
+
+    setTimeout(() => {
+      ScrollTrigger.refresh();
+    }, 500);
+
   }
 
   /* =====================================================
-     6. PARTÍCULAS 3D DO HERO
+     6. PARTÍCULAS DO HERO
   ===================================================== */
 
-  let heroRenderer;
-  let heroScene;
-  let heroCamera;
-  let heroParticles;
-  let heroAnimation;
-
   function createHeroParticles() {
+
     const canvas = document.querySelector("#heroCanvas");
 
     if (!canvas || !window.THREE) return;
@@ -143,7 +197,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
     heroCamera = new THREE.PerspectiveCamera(
       60,
-      canvas.clientWidth / canvas.clientHeight || 1,
+      1,
       0.1,
       100
     );
@@ -160,22 +214,29 @@ document.addEventListener("DOMContentLoaded", () => {
       Math.min(window.devicePixelRatio, isMobile ? 1.25 : 1.7)
     );
 
-    heroRenderer.setSize(
-      canvas.clientWidth || window.innerWidth,
-      canvas.clientHeight || window.innerHeight
-    );
+    resizeHero();
 
     const particleCount = isMobile ? 180 : 420;
 
-    const positions = new Float32Array(particleCount * 3);
+    const positions = new Float32Array(
+      particleCount * 3
+    );
+
     const sizes = new Float32Array(particleCount);
 
     for (let i = 0; i < particleCount; i++) {
-      positions[i * 3] = (Math.random() - 0.5) * 22;
-      positions[i * 3 + 1] = (Math.random() - 0.5) * 14;
-      positions[i * 3 + 2] = (Math.random() - 0.5) * 10;
+
+      positions[i * 3] =
+        (Math.random() - 0.5) * 22;
+
+      positions[i * 3 + 1] =
+        (Math.random() - 0.5) * 14;
+
+      positions[i * 3 + 2] =
+        (Math.random() - 0.5) * 10;
 
       sizes[i] = Math.random() * 2.5 + 0.5;
+
     }
 
     const geometry = new THREE.BufferGeometry();
@@ -191,33 +252,47 @@ document.addEventListener("DOMContentLoaded", () => {
     );
 
     const material = new THREE.PointsMaterial({
+
       color: 0xd7bd83,
       size: isMobile ? 0.045 : 0.065,
       transparent: true,
       opacity: 0.75,
       blending: THREE.AdditiveBlending,
       depthWrite: false
+
     });
 
-    heroParticles = new THREE.Points(geometry, material);
+    heroParticles = new THREE.Points(
+      geometry,
+      material
+    );
 
     heroScene.add(heroParticles);
 
     function animateHero() {
-      heroAnimation = requestAnimationFrame(animateHero);
 
-      heroParticles.rotation.y += 0.00035;
-      heroParticles.rotation.x += 0.00015;
+      requestAnimationFrame(animateHero);
 
-      heroRenderer.render(heroScene, heroCamera);
+      if (!reduceMotion) {
+
+        heroParticles.rotation.y += 0.00035;
+        heroParticles.rotation.x += 0.00015;
+
+      }
+
+      heroRenderer.render(
+        heroScene,
+        heroCamera
+      );
+
     }
 
     animateHero();
 
-    window.addEventListener("resize", resizeHero);
   }
 
   function resizeHero() {
+
     const canvas = document.querySelector("#heroCanvas");
 
     if (!canvas || !heroRenderer || !heroCamera) return;
@@ -229,19 +304,15 @@ document.addEventListener("DOMContentLoaded", () => {
     heroCamera.updateProjectionMatrix();
 
     heroRenderer.setSize(width, height);
+
   }
 
   /* =====================================================
-     7. OBJETO ORGÂNICO 3D
+     7. FLOR 3D — VERSÃO CORRIGIDA
   ===================================================== */
 
-  let objectRenderer;
-  let objectScene;
-  let objectCamera;
-  let flowerGroup;
-  let objectAnimation;
-
   function create3DObject() {
+
     const canvas = document.querySelector("#objectCanvas");
 
     if (!canvas || !window.THREE) return;
@@ -250,7 +321,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
     objectCamera = new THREE.PerspectiveCamera(
       38,
-      canvas.clientWidth / canvas.clientHeight || 1,
+      1,
       0.1,
       100
     );
@@ -258,42 +329,47 @@ document.addEventListener("DOMContentLoaded", () => {
     objectCamera.position.set(0, 0, 8);
 
     objectRenderer = new THREE.WebGLRenderer({
+
       canvas,
       alpha: true,
       antialias: !isMobile
+
     });
 
     objectRenderer.setPixelRatio(
       Math.min(window.devicePixelRatio, isMobile ? 1.25 : 1.7)
     );
 
-    objectRenderer.setSize(
-      canvas.clientWidth || window.innerWidth,
-      canvas.clientHeight || 500
-    );
-
     objectRenderer.outputEncoding = THREE.sRGBEncoding;
+
+    resizeObject();
 
     flowerGroup = new THREE.Group();
 
+    /* Materiais */
+
     const goldMaterial = new THREE.MeshPhysicalMaterial({
+
       color: 0xb99a60,
       metalness: 0.55,
       roughness: 0.28,
       clearcoat: 1,
       clearcoatRoughness: 0.2,
       side: THREE.DoubleSide
+
     });
 
     const greenMaterial = new THREE.MeshPhysicalMaterial({
+
       color: 0x164b37,
       metalness: 0.15,
       roughness: 0.32,
       clearcoat: 0.8,
       side: THREE.DoubleSide
+
     });
 
-    // Pétalas orgânicas
+    /* Pétalas */
 
     const petalGeometry = new THREE.SphereGeometry(
       1,
@@ -302,46 +378,67 @@ document.addEventListener("DOMContentLoaded", () => {
     );
 
     for (let i = 0; i < 9; i++) {
+
       const angle = (i / 9) * Math.PI * 2;
 
       const petal = new THREE.Mesh(
         petalGeometry,
-        i % 2 === 0 ? goldMaterial : greenMaterial
+        i % 2 === 0
+          ? goldMaterial
+          : greenMaterial
       );
 
-      petal.scale.set(0.42, 1.15, 0.19);
+      petal.scale.set(0.48, 1.12, 0.20);
 
       petal.position.set(
-        Math.cos(angle) * 0.65,
-        Math.sin(angle) * 0.65,
+        Math.cos(angle) * 0.62,
+        Math.sin(angle) * 0.62,
         0
       );
 
       petal.rotation.z = angle - Math.PI / 2;
 
       flowerGroup.add(petal);
+
     }
 
-    // Centro da composição
+    /* Centro da flor */
 
     const center = new THREE.Mesh(
-      new THREE.SphereGeometry(0.48, 32, 32),
+
+      new THREE.SphereGeometry(
+        0.46,
+        32,
+        32
+      ),
+
       new THREE.MeshPhysicalMaterial({
+
         color: 0xd5b879,
         metalness: 0.75,
         roughness: 0.2,
         clearcoat: 1
+
       })
+
     );
 
     flowerGroup.add(center);
 
-    // Folhas laterais
+    /* Folhas */
 
     for (let i = 0; i < 5; i++) {
+
       const leaf = new THREE.Mesh(
-        new THREE.SphereGeometry(1, 24, 18),
+
+        new THREE.SphereGeometry(
+          1,
+          24,
+          18
+        ),
+
         greenMaterial
+
       );
 
       const angle = (i / 5) * Math.PI * 2;
@@ -349,19 +446,26 @@ document.addEventListener("DOMContentLoaded", () => {
       leaf.scale.set(0.25, 0.85, 0.12);
 
       leaf.position.set(
-        Math.cos(angle) * 1.4,
-        Math.sin(angle) * 1.4,
+        Math.cos(angle) * 1.35,
+        Math.sin(angle) * 1.35,
         -0.3
       );
 
       leaf.rotation.z = angle - Math.PI / 2;
 
       flowerGroup.add(leaf);
+
     }
+
+    /* Orientação frontal fixa */
+
+    flowerGroup.rotation.set(0, 0, 0);
+
+    flowerGroup.scale.set(0.85, 0.85, 0.85);
 
     objectScene.add(flowerGroup);
 
-    // Iluminação
+    /* Iluminação */
 
     const ambient = new THREE.AmbientLight(
       0xffffff,
@@ -390,27 +494,39 @@ document.addEventListener("DOMContentLoaded", () => {
 
     objectScene.add(greenLight);
 
+    /* Movimento delicado sem virar de lado */
+
     function animateObject() {
-      objectAnimation = requestAnimationFrame(animateObject);
 
-      flowerGroup.rotation.y += 0.003;
-      flowerGroup.rotation.z += 0.0015;
+      requestAnimationFrame(animateObject);
 
-      flowerGroup.position.y =
-        Math.sin(Date.now() * 0.0008) * 0.13;
+      const time = Date.now() * 0.001;
+
+      if (!reduceMotion) {
+
+        flowerGroup.rotation.z += 0.0015;
+
+        flowerGroup.rotation.x =
+          Math.sin(time * 0.5) * 0.06;
+
+        flowerGroup.position.y =
+          Math.sin(time * 0.8) * 0.12;
+
+      }
 
       objectRenderer.render(
         objectScene,
         objectCamera
       );
+
     }
 
     animateObject();
 
-    window.addEventListener("resize", resizeObject);
   }
 
   function resizeObject() {
+
     const canvas = document.querySelector("#objectCanvas");
 
     if (!canvas || !objectRenderer || !objectCamera) return;
@@ -422,222 +538,355 @@ document.addEventListener("DOMContentLoaded", () => {
     objectCamera.updateProjectionMatrix();
 
     objectRenderer.setSize(width, height);
+
   }
 
   /* =====================================================
-     8. ANIMAÇÕES GSAP
+     8. ANIMAÇÕES DE ENTRADA
   ===================================================== */
 
-  function gsapAnimations() {
+  function startHeroAnimations() {
+
     const heroTitle = document.querySelector(".hero h1");
     const heroText = document.querySelector(".hero p");
-    const heroButtons = document.querySelector(".hero .hero-buttons");
+
+    const heroButtons = document.querySelector(
+      ".hero .hero-buttons"
+    );
 
     const intro = gsap.timeline({
+
       defaults: {
         ease: "power3.out"
       }
+
     });
 
     if (heroTitle) {
+
       intro.from(heroTitle, {
+
         y: 100,
         opacity: 0,
         duration: 1.4,
         delay: 0.15
+
       });
+
     }
 
     if (heroText) {
+
       intro.from(heroText, {
+
         y: 35,
         opacity: 0,
         duration: 1
+
       }, "-=0.8");
+
     }
 
     if (heroButtons) {
+
       intro.from(heroButtons, {
+
         y: 25,
         opacity: 0,
         duration: 0.8
+
       }, "-=0.6");
+
     }
 
-    // Entrada do menu
-
     if (header) {
+
       gsap.from(header, {
+
         y: -50,
         opacity: 0,
         duration: 1,
         ease: "power3.out"
+
       });
+
     }
 
-    // Movimento da imagem principal
-
-    const heroImage = document.querySelector(".hero-image");
+    const heroImage = document.querySelector(
+      ".hero-image"
+    );
 
     if (heroImage) {
+
       gsap.fromTo(
+
         heroImage,
-        {
-          scale: 1.18
-        },
+
+        { scale: 1.18 },
+
         {
           scale: 1,
           duration: 2.2,
           ease: "power2.out"
         }
+
       );
+
     }
+
   }
 
   /* =====================================================
-     9. ANIMAÇÕES DE ROLAGEM
+     9. ANIMAÇÕES CINEMATOGRÁFICAS DE ROLAGEM
   ===================================================== */
 
-  function scrollAnimations() {
+  function startScrollAnimations() {
 
-    // Manifesto
+    const sections = [
+      ".manifesto",
+      ".nature",
+      ".object-scene",
+      ".gastronomy",
+      ".final-scene",
+      ".contact"
+    ];
 
-    const manifesto = document.querySelector(".manifesto");
+    /* Títulos */
 
-    if (manifesto) {
-      gsap.from(manifesto.querySelectorAll("h2, p"), {
-        scrollTrigger: {
-          trigger: manifesto,
-          start: "top 75%"
-        },
-        y: 65,
-        opacity: 0,
-        duration: 1.1,
-        stagger: 0.2,
-        ease: "power3.out"
+    sections.forEach(selector => {
+
+      document.querySelectorAll(selector).forEach(section => {
+
+        const title = section.querySelector("h2");
+
+        if (!title) return;
+
+        gsap.fromTo(
+
+          title,
+
+          {
+            opacity: 0,
+            y: 65,
+            clipPath: "inset(0 0 100% 0)"
+          },
+
+          {
+            opacity: 1,
+            y: 0,
+            clipPath: "inset(0 0 0% 0)",
+            duration: 1.2,
+            ease: "power4.out",
+
+            scrollTrigger: {
+
+              trigger: section,
+              start: "top 75%",
+              toggleActions: "play none none reverse"
+
+            }
+
+          }
+
+        );
+
       });
-    }
 
-    // Natureza
+    });
 
-    const nature = document.querySelector(".nature");
-    const natureImage = document.querySelector(".nature img");
+    /* Imagens com aproximação */
 
-    if (nature && natureImage) {
+    document.querySelectorAll(
+      ".nature img, .final-scene img"
+    ).forEach(image => {
+
       gsap.fromTo(
-        natureImage,
+
+        image,
+
         {
-          scale: 1.25,
-          y: 50
+          scale: 1.18,
+          yPercent: 4
         },
+
         {
           scale: 1,
-          y: 0,
+          yPercent: -4,
           ease: "none",
+
           scrollTrigger: {
-            trigger: nature,
+
+            trigger: image.closest("section") || image,
             start: "top bottom",
             end: "bottom top",
-            scrub: 1
+            scrub: 1.5
+
           }
+
         }
+
       );
-    }
 
-    // Cena 3D
+    });
 
-    const objectSection = document.querySelector(".object-scene");
+    /* Movimento das cenas */
+
+    sections.forEach(selector => {
+
+      document.querySelectorAll(selector).forEach(section => {
+
+        const content = section.querySelector(
+          "p, .food-card, .section-content"
+        );
+
+        if (!content) return;
+
+        gsap.fromTo(
+
+          content,
+
+          { y: 35 },
+
+          {
+
+            y: -25,
+            ease: "none",
+
+            scrollTrigger: {
+
+              trigger: section,
+              start: "top bottom",
+              end: "bottom top",
+              scrub: 1
+
+            }
+
+          }
+
+        );
+
+      });
+
+    });
+
+    /* Flor 3D: cresce ao entrar na cena */
+
+    const objectSection = document.querySelector(
+      ".object-scene"
+    );
 
     if (objectSection && flowerGroup) {
-      gsap.from(objectSection.querySelectorAll("h2, p"), {
-        scrollTrigger: {
-          trigger: objectSection,
-          start: "top 70%"
+
+      gsap.fromTo(
+
+        flowerGroup.scale,
+
+        {
+          x: 0.75,
+          y: 0.75,
+          z: 0.75
         },
-        y: 60,
-        opacity: 0,
-        duration: 1,
-        stagger: 0.2
-      });
 
-      gsap.to(flowerGroup.rotation, {
-        y: Math.PI * 2,
-        scrollTrigger: {
-          trigger: objectSection,
-          start: "top bottom",
-          end: "bottom top",
-          scrub: 2
-        }
-      });
-    }
+        {
+          x: 0.85,
+          y: 0.85,
+          z: 0.85,
+          ease: "none",
 
-    // Gastronomia
-
-    const gastronomy = document.querySelector(".gastronomy");
-
-    if (gastronomy) {
-      const cards = gastronomy.querySelectorAll(".food-card");
-
-      if (cards.length) {
-        gsap.from(cards, {
           scrollTrigger: {
-            trigger: gastronomy,
-            start: "top 70%"
+
+            trigger: objectSection,
+            start: "top 85%",
+            end: "center center",
+            scrub: 1.5
+
+          }
+
+        }
+
+      );
+
+    }
+
+    /* Cartões gastronômicos */
+
+    document.querySelectorAll(".food-card").forEach(
+      (card, index) => {
+
+        gsap.fromTo(
+
+          card,
+
+          {
+
+            opacity: 0,
+            y: 80,
+            rotateX: 7,
+            scale: 0.94
+
           },
-          y: 90,
-          opacity: 0,
-          scale: 0.92,
-          duration: 1,
-          stagger: 0.18,
-          ease: "power3.out"
-        });
+
+          {
+
+            opacity: 1,
+            y: 0,
+            rotateX: 0,
+            scale: 1,
+            duration: 1,
+            delay: index * 0.08,
+            ease: "power3.out",
+
+            scrollTrigger: {
+
+              trigger: card,
+              start: "top 90%",
+              toggleActions: "play none none reverse"
+
+            }
+
+          }
+
+        );
+
       }
+    );
 
-      gsap.from(gastronomy.querySelectorAll("h2, p"), {
-        scrollTrigger: {
-          trigger: gastronomy,
-          start: "top 80%"
-        },
-        y: 45,
-        opacity: 0,
-        duration: 0.9,
-        stagger: 0.15
+    /* Parágrafos */
+
+    sections.forEach(selector => {
+
+      document.querySelectorAll(selector).forEach(section => {
+
+        const paragraphs = section.querySelectorAll("p");
+
+        if (!paragraphs.length) return;
+
+        gsap.from(paragraphs, {
+
+          opacity: 0,
+          y: 30,
+          duration: 0.9,
+          stagger: 0.15,
+          ease: "power2.out",
+
+          scrollTrigger: {
+
+            trigger: section,
+            start: "top 80%",
+            toggleActions: "play none none reverse"
+
+          }
+
+        });
+
       });
-    }
 
-    // Cena final
+    });
 
-    const finalScene = document.querySelector(".final-scene");
+    /* Atualização das posições */
 
-    if (finalScene) {
-      gsap.from(finalScene.querySelectorAll("h2, p"), {
-        scrollTrigger: {
-          trigger: finalScene,
-          start: "top 70%"
-        },
-        y: 70,
-        opacity: 0,
-        duration: 1.2,
-        stagger: 0.2
-      });
-    }
+    ScrollTrigger.refresh();
 
-    // Contato
-
-    const contact = document.querySelector(".contact");
-
-    if (contact) {
-      gsap.from(contact.querySelectorAll("h2, p, a"), {
-        scrollTrigger: {
-          trigger: contact,
-          start: "top 75%"
-        },
-        y: 45,
-        opacity: 0,
-        duration: 1,
-        stagger: 0.15
-      });
-    }
   }
 
   /* =====================================================
@@ -645,267 +894,75 @@ document.addEventListener("DOMContentLoaded", () => {
   ===================================================== */
 
   if (!isMobile && !reduceMotion) {
+
     const hero = document.querySelector(".hero");
 
     if (hero) {
+
       hero.addEventListener("mousemove", event => {
+
         const rect = hero.getBoundingClientRect();
 
-        const x = (event.clientX - rect.left) / rect.width - 0.5;
-        const y = (event.clientY - rect.top) / rect.height - 0.5;
+        const x =
+          (event.clientX - rect.left) / rect.width - 0.5;
+
+        const y =
+          (event.clientY - rect.top) / rect.height - 0.5;
 
         const image = hero.querySelector(".hero-image");
 
         if (image) {
+
           image.style.transform =
             `scale(1.04) translate(${x * -12}px, ${y * -12}px)`;
+
         }
+
       });
 
       hero.addEventListener("mouseleave", () => {
+
         const image = hero.querySelector(".hero-image");
 
-        if (image) {
-          image.style.transform = "";
-        }
+        if (image) image.style.transform = "";
+
       });
+
     }
+
   }
 
   /* =====================================================
-     11. ANO AUTOMÁTICO NO RODAPÉ
+     11. ANO AUTOMÁTICO
   ===================================================== */
 
   document.querySelectorAll("[data-year]").forEach(element => {
+
     element.textContent = new Date().getFullYear();
+
   });
 
   /* =====================================================
-     12. PROTEÇÃO DE REDIMENSIONAMENTO
+     12. REDIMENSIONAMENTO
   ===================================================== */
 
+  let resizeTimer;
+
   window.addEventListener("resize", () => {
-    resizeHero();
-    resizeObject();
+
+    clearTimeout(resizeTimer);
+
+    resizeTimer = setTimeout(() => {
+
+      resizeHero();
+      resizeObject();
+
+      if (window.ScrollTrigger) {
+        ScrollTrigger.refresh();
+      }
+
+    }, 200);
+
   });
 
 });
-/* =========================================
-   LAGO VERDE EXPERIENCE
-   CINEMATIC SCROLL — ETAPA 2
-========================================= */
-
-(function cinematicExperience() {
-  if (!window.gsap || !window.ScrollTrigger) {
-    console.warn("GSAP ou ScrollTrigger não carregado.");
-    return;
-  }
-
-  if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
-    return;
-  }
-
-  gsap.registerPlugin(ScrollTrigger);
-
-  // Evita duplicar animações
-  if (window.lagoVerdeCinematicReady) return;
-  window.lagoVerdeCinematicReady = true;
-
-  // Pequena pausa para garantir que as dimensões foram calculadas
-  window.addEventListener("load", () => {
-    ScrollTrigger.refresh();
-  });
-
-  // =====================================
-  // 1. IMAGENS COM ZOOM CINEMATOGRÁFICO
-  // =====================================
-
-  document.querySelectorAll(
-    ".nature img, .final-scene img"
-  ).forEach(image => {
-
-    gsap.fromTo(image,
-      {
-        scale: 1.22,
-        yPercent: 5
-      },
-      {
-        scale: 1,
-        yPercent: -5,
-        ease: "none",
-        scrollTrigger: {
-          trigger: image.closest("section") || image,
-          start: "top bottom",
-          end: "bottom top",
-          scrub: 1.5
-        }
-      }
-    );
-
-  });
-
-  // =====================================
-  // 2. TEXTOS COM ENTRADA EDITORIAL
-  // =====================================
-
-  const textSelectors = [
-    ".manifesto h2",
-    ".nature h2",
-    ".object-scene h2",
-    ".gastronomy h2",
-    ".final-scene h2",
-    ".contact h2"
-  ];
-
-  textSelectors.forEach(selector => {
-
-    document.querySelectorAll(selector).forEach(title => {
-
-      gsap.fromTo(title,
-        {
-          opacity: 0,
-          y: 90,
-          clipPath: "inset(0 0 100% 0)"
-        },
-        {
-          opacity: 1,
-          y: 0,
-          clipPath: "inset(0 0 0% 0)",
-          duration: 1.3,
-          ease: "power4.out",
-          scrollTrigger: {
-            trigger: title,
-            start: "top 85%",
-            toggleActions: "play none none reverse"
-          }
-        }
-      );
-
-    });
-
-  });
-
-  // =====================================
-  // 3. PARALLAX DAS SEÇÕES
-  // =====================================
-
-  document.querySelectorAll(
-    ".manifesto, .nature, .object-scene, .gastronomy, .final-scene"
-  ).forEach(section => {
-
-    const content = section.querySelector(
-      "p, .food-card, .section-content"
-    );
-
-    if (!content) return;
-
-    gsap.fromTo(content,
-      {
-        y: 45
-      },
-      {
-        y: -35,
-        ease: "none",
-        scrollTrigger: {
-          trigger: section,
-          start: "top bottom",
-          end: "bottom top",
-          scrub: 1
-        }
-      }
-    );
-
-  });
-
-  // =====================================
-  // 4. CARTÕES COM PROFUNDIDADE
-  // =====================================
-
-  document.querySelectorAll(".food-card").forEach((card, index) => {
-
-    gsap.fromTo(card,
-      {
-        opacity: 0,
-        y: 100,
-        rotateX: 8,
-        scale: 0.94
-      },
-      {
-        opacity: 1,
-        y: 0,
-        rotateX: 0,
-        scale: 1,
-        duration: 1.2,
-        delay: index * 0.08,
-        ease: "power3.out",
-        scrollTrigger: {
-          trigger: card,
-          start: "top 90%",
-          toggleActions: "play none none reverse"
-        }
-      }
-    );
-
-  });
-
-  // =====================================
-  // 5. TRANSIÇÃO DE ESCALA ENTRE CENAS
-  // =====================================
-
-  document.querySelectorAll(
-    ".nature, .final-scene"
-  ).forEach(section => {
-
-    const image = section.querySelector("img");
-
-    if (!image) return;
-
-    gsap.to(image, {
-      scale: 1.12,
-      ease: "none",
-      scrollTrigger: {
-        trigger: section,
-        start: "bottom 90%",
-        end: "bottom top",
-        scrub: 1
-      }
-    });
-
-  });
-
-  // =====================================
-  // 6. ELEMENTOS DECORATIVOS
-  // =====================================
-
-  document.querySelectorAll(
-    ".manifesto, .gastronomy, .contact"
-  ).forEach(section => {
-
-    const paragraphs = section.querySelectorAll("p");
-
-    if (!paragraphs.length) return;
-
-    gsap.from(paragraphs, {
-      opacity: 0,
-      y: 35,
-      duration: 1,
-      stagger: 0.16,
-      ease: "power2.out",
-      scrollTrigger: {
-        trigger: section,
-        start: "top 75%",
-        toggleActions: "play none none reverse"
-      }
-    });
-
-  });
-
-  // =====================================
-  // 7. ATUALIZAR POSIÇÕES
-  // =====================================
-
-  setTimeout(() => {
-    ScrollTrigger.refresh();
-  }, 1200);
-
-})();
