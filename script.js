@@ -1,23 +1,63 @@
+
 /* =====================================================
    LAGO VERDE EXPERIENCE
-   Animações cinematográficas + Three.js + GSAP
+   CINEMATIC SCROLL SYSTEM — V2
+   Three.js + GSAP + ScrollTrigger
 ===================================================== */
 
 document.addEventListener("DOMContentLoaded", () => {
   const isMobile = window.innerWidth <= 768;
+
   const reduceMotion = window.matchMedia(
     "(prefers-reduced-motion: reduce)"
   ).matches;
+
+  const $ = (selector, parent = document) =>
+    parent.querySelector(selector);
+
+  const $$ = (selector, parent = document) =>
+    [...parent.querySelectorAll(selector)];
+
+  let heroRenderer;
+  let heroScene;
+  let heroCamera;
+  let heroParticles;
+  let heroAnimation;
+
+  let objectRenderer;
+  let objectScene;
+  let objectCamera;
+  let flowerGroup;
+  let objectAnimation;
+
+  let experienceStarted = false;
 
   /* =====================================================
      1. LOADER
   ===================================================== */
 
-  const loader = document.querySelector(".loader");
+  const loader = $(".loader");
 
   document.body.classList.add("loading");
 
-  window.addEventListener("load", () => {
+  function startExperience() {
+    if (experienceStarted) return;
+    experienceStarted = true;
+
+    createHeroParticles();
+    create3DObject();
+
+    if (!window.gsap || !window.ScrollTrigger || reduceMotion) {
+      return;
+    }
+
+    gsap.registerPlugin(ScrollTrigger);
+
+    gsapAnimations();
+    cinematicScroll();
+  }
+
+  function finishLoading() {
     if (window.gsap && loader) {
       gsap.to(loader, {
         opacity: 0,
@@ -35,25 +75,33 @@ document.addEventListener("DOMContentLoaded", () => {
       document.body.classList.remove("loading");
       startExperience();
     }
-  });
+  }
+
+  if (document.readyState === "complete") {
+    finishLoading();
+  } else {
+    window.addEventListener("load", finishLoading, { once: true });
+  }
 
   /* =====================================================
      2. MENU MOBILE
   ===================================================== */
 
-  const menuToggle = document.querySelector(".menu-toggle");
-  const nav = document.querySelector(".nav");
+  const menuToggle = $(".menu-toggle");
+  const nav = $(".nav");
 
   if (menuToggle && nav) {
     menuToggle.addEventListener("click", () => {
       menuToggle.classList.toggle("active");
       nav.classList.toggle("open");
 
-      const isOpen = nav.classList.contains("open");
-      menuToggle.setAttribute("aria-expanded", isOpen);
+      menuToggle.setAttribute(
+        "aria-expanded",
+        nav.classList.contains("open")
+      );
     });
 
-    nav.querySelectorAll("a").forEach(link => {
+    $$("a", nav).forEach(link => {
       link.addEventListener("click", () => {
         menuToggle.classList.remove("active");
         nav.classList.remove("open");
@@ -66,7 +114,7 @@ document.addEventListener("DOMContentLoaded", () => {
      3. HEADER DINÂMICO
   ===================================================== */
 
-  const header = document.querySelector(".header");
+  const header = $(".header");
 
   function updateHeader() {
     if (!header) return;
@@ -84,16 +132,16 @@ document.addEventListener("DOMContentLoaded", () => {
   updateHeader();
 
   /* =====================================================
-     4. SCROLL SUAVE
+     4. NAVEGAÇÃO SUAVE
   ===================================================== */
 
-  document.querySelectorAll('a[href^="#"]').forEach(link => {
+  $$('a[href^="#"]').forEach(link => {
     link.addEventListener("click", event => {
       const targetId = link.getAttribute("href");
 
       if (!targetId || targetId === "#") return;
 
-      const target = document.querySelector(targetId);
+      const target = $(targetId);
 
       if (!target) return;
 
@@ -107,35 +155,11 @@ document.addEventListener("DOMContentLoaded", () => {
   });
 
   /* =====================================================
-     5. EXPERIÊNCIA VISUAL
+     5. PARTÍCULAS 3D DO HERO
   ===================================================== */
-
-  function startExperience() {
-    createHeroParticles();
-    create3DObject();
-
-    if (!window.gsap || !window.ScrollTrigger || reduceMotion) {
-      return;
-    }
-
-    gsap.registerPlugin(ScrollTrigger);
-
-    gsapAnimations();
-    scrollAnimations();
-  }
-
-  /* =====================================================
-     6. PARTÍCULAS 3D DO HERO
-  ===================================================== */
-
-  let heroRenderer;
-  let heroScene;
-  let heroCamera;
-  let heroParticles;
-  let heroAnimation;
 
   function createHeroParticles() {
-    const canvas = document.querySelector("#heroCanvas");
+    const canvas = $("#heroCanvas");
 
     if (!canvas || !window.THREE) return;
 
@@ -158,11 +182,6 @@ document.addEventListener("DOMContentLoaded", () => {
 
     heroRenderer.setPixelRatio(
       Math.min(window.devicePixelRatio, isMobile ? 1.25 : 1.7)
-    );
-
-    heroRenderer.setSize(
-      canvas.clientWidth || window.innerWidth,
-      canvas.clientHeight || window.innerHeight
     );
 
     const particleCount = isMobile ? 180 : 420;
@@ -203,6 +222,8 @@ document.addEventListener("DOMContentLoaded", () => {
 
     heroScene.add(heroParticles);
 
+    resizeHero();
+
     function animateHero() {
       heroAnimation = requestAnimationFrame(animateHero);
 
@@ -213,12 +234,10 @@ document.addEventListener("DOMContentLoaded", () => {
     }
 
     animateHero();
-
-    window.addEventListener("resize", resizeHero);
   }
 
   function resizeHero() {
-    const canvas = document.querySelector("#heroCanvas");
+    const canvas = $("#heroCanvas");
 
     if (!canvas || !heroRenderer || !heroCamera) return;
 
@@ -228,21 +247,15 @@ document.addEventListener("DOMContentLoaded", () => {
     heroCamera.aspect = width / height;
     heroCamera.updateProjectionMatrix();
 
-    heroRenderer.setSize(width, height);
+    heroRenderer.setSize(width, height, false);
   }
 
   /* =====================================================
-     7. OBJETO ORGÂNICO 3D
+     6. OBJETO ORGÂNICO 3D
   ===================================================== */
 
-  let objectRenderer;
-  let objectScene;
-  let objectCamera;
-  let flowerGroup;
-  let objectAnimation;
-
   function create3DObject() {
-    const canvas = document.querySelector("#objectCanvas");
+    const canvas = $("#objectCanvas");
 
     if (!canvas || !window.THREE) return;
 
@@ -267,11 +280,6 @@ document.addEventListener("DOMContentLoaded", () => {
       Math.min(window.devicePixelRatio, isMobile ? 1.25 : 1.7)
     );
 
-    objectRenderer.setSize(
-      canvas.clientWidth || window.innerWidth,
-      canvas.clientHeight || 500
-    );
-
     objectRenderer.outputEncoding = THREE.sRGBEncoding;
 
     flowerGroup = new THREE.Group();
@@ -292,8 +300,6 @@ document.addEventListener("DOMContentLoaded", () => {
       clearcoat: 0.8,
       side: THREE.DoubleSide
     });
-
-    // Pétalas orgânicas
 
     const petalGeometry = new THREE.SphereGeometry(
       1,
@@ -322,8 +328,6 @@ document.addEventListener("DOMContentLoaded", () => {
       flowerGroup.add(petal);
     }
 
-    // Centro da composição
-
     const center = new THREE.Mesh(
       new THREE.SphereGeometry(0.48, 32, 32),
       new THREE.MeshPhysicalMaterial({
@@ -335,8 +339,6 @@ document.addEventListener("DOMContentLoaded", () => {
     );
 
     flowerGroup.add(center);
-
-    // Folhas laterais
 
     for (let i = 0; i < 5; i++) {
       const leaf = new THREE.Mesh(
@@ -361,14 +363,9 @@ document.addEventListener("DOMContentLoaded", () => {
 
     objectScene.add(flowerGroup);
 
-    // Iluminação
-
-    const ambient = new THREE.AmbientLight(
-      0xffffff,
-      1.1
+    objectScene.add(
+      new THREE.AmbientLight(0xffffff, 1.1)
     );
-
-    objectScene.add(ambient);
 
     const keyLight = new THREE.PointLight(
       0xffd99a,
@@ -377,7 +374,6 @@ document.addEventListener("DOMContentLoaded", () => {
     );
 
     keyLight.position.set(3, 4, 5);
-
     objectScene.add(keyLight);
 
     const greenLight = new THREE.PointLight(
@@ -387,8 +383,9 @@ document.addEventListener("DOMContentLoaded", () => {
     );
 
     greenLight.position.set(-4, -2, 3);
-
     objectScene.add(greenLight);
+
+    resizeObject();
 
     function animateObject() {
       objectAnimation = requestAnimationFrame(animateObject);
@@ -399,19 +396,14 @@ document.addEventListener("DOMContentLoaded", () => {
       flowerGroup.position.y =
         Math.sin(Date.now() * 0.0008) * 0.13;
 
-      objectRenderer.render(
-        objectScene,
-        objectCamera
-      );
+      objectRenderer.render(objectScene, objectCamera);
     }
 
     animateObject();
-
-    window.addEventListener("resize", resizeObject);
   }
 
   function resizeObject() {
-    const canvas = document.querySelector("#objectCanvas");
+    const canvas = $("#objectCanvas");
 
     if (!canvas || !objectRenderer || !objectCamera) return;
 
@@ -421,17 +413,17 @@ document.addEventListener("DOMContentLoaded", () => {
     objectCamera.aspect = width / height;
     objectCamera.updateProjectionMatrix();
 
-    objectRenderer.setSize(width, height);
+    objectRenderer.setSize(width, height, false);
   }
 
   /* =====================================================
-     8. ANIMAÇÕES GSAP
+     7. INTRODUÇÃO GSAP
   ===================================================== */
 
   function gsapAnimations() {
-    const heroTitle = document.querySelector(".hero h1");
-    const heroText = document.querySelector(".hero p");
-    const heroButtons = document.querySelector(".hero .hero-buttons");
+    const heroTitle = $(".hero h1");
+    const heroText = $(".hero p");
+    const heroButtons = $(".hero .hero-buttons");
 
     const intro = gsap.timeline({
       defaults: {
@@ -464,8 +456,6 @@ document.addEventListener("DOMContentLoaded", () => {
       }, "-=0.6");
     }
 
-    // Entrada do menu
-
     if (header) {
       gsap.from(header, {
         y: -50,
@@ -475,16 +465,12 @@ document.addEventListener("DOMContentLoaded", () => {
       });
     }
 
-    // Movimento da imagem principal
-
-    const heroImage = document.querySelector(".hero-image");
+    const heroImage = $(".hero-image");
 
     if (heroImage) {
       gsap.fromTo(
         heroImage,
-        {
-          scale: 1.18
-        },
+        { scale: 1.18 },
         {
           scale: 1,
           duration: 2.2,
@@ -495,48 +481,40 @@ document.addEventListener("DOMContentLoaded", () => {
   }
 
   /* =====================================================
-     9. ANIMAÇÕES DE ROLAGEM
+     8. SISTEMA CINEMATOGRÁFICO DE ROLAGEM
   ===================================================== */
 
-  function scrollAnimations() {
+  function cinematicScroll() {
 
-    // Manifesto
+    /* MANIFESTO */
 
-    const manifesto = document.querySelector(".manifesto");
+    const manifesto = $(".manifesto");
 
     if (manifesto) {
-      gsap.from(manifesto.querySelectorAll("h2, p"), {
-        scrollTrigger: {
-          trigger: manifesto,
-          start: "top 75%"
-        },
-        y: 65,
-        opacity: 0,
-        duration: 1.1,
-        stagger: 0.2,
-        ease: "power3.out"
-      });
-    }
+      const content = $(".manifesto-content", manifesto);
 
-    // Natureza
-
-    const nature = document.querySelector(".nature");
-    const natureImage = document.querySelector(".nature img");
-
-    if (nature && natureImage) {
-      gsap.fromTo(
-        natureImage,
-        {
-          scale: 1.25,
-          y: 50
-        },
-        {
-          scale: 1,
-          y: 0,
-          ease: "none",
+      if (content) {
+        gsap.from(content, {
+          y: 100,
+          opacity: 0,
+          duration: 1.3,
+          ease: "power3.out",
           scrollTrigger: {
-            trigger: nature,
-            start: "top bottom",
+            trigger: manifesto,
+            start: "top 75%",
+            once: true
+          }
+        });
+      }
+
+      gsap.fromTo(
+        manifesto,
+        { backgroundColor: "#0B402F" },
+        {
+          backgroundColor: "#0A3528",
+          scrollTrigger: {
+            trigger: manifesto,
+            start: "top top",
             end: "bottom top",
             scrub: 1
           }
@@ -544,108 +522,248 @@ document.addEventListener("DOMContentLoaded", () => {
       );
     }
 
-    // Cena 3D
+    /* NATUREZA — PARALLAX */
 
-    const objectSection = document.querySelector(".object-scene");
+    const nature = $(".nature");
+    const natureImage = $(".nature-image img");
 
-    if (objectSection && flowerGroup) {
-      gsap.from(objectSection.querySelectorAll("h2, p"), {
-        scrollTrigger: {
-          trigger: objectSection,
-          start: "top 70%"
+    if (nature && natureImage) {
+      gsap.fromTo(
+        natureImage,
+        {
+          scale: 1.3,
+          yPercent: -8
         },
-        y: 60,
-        opacity: 0,
-        duration: 1,
-        stagger: 0.2
-      });
+        {
+          scale: 1,
+          yPercent: 8,
+          ease: "none",
+          scrollTrigger: {
+            trigger: nature,
+            start: "top bottom",
+            end: "bottom top",
+            scrub: 1.3
+          }
+        }
+      );
 
-      gsap.to(flowerGroup.rotation, {
-        y: Math.PI * 2,
-        scrollTrigger: {
-          trigger: objectSection,
-          start: "top bottom",
-          end: "bottom top",
-          scrub: 2
+      const natureContent = $(".nature-content");
+
+      if (natureContent) {
+        gsap.from(natureContent, {
+          y: 100,
+          opacity: 0,
+          duration: 1.2,
+          ease: "power3.out",
+          scrollTrigger: {
+            trigger: nature,
+            start: "top 70%",
+            once: true
+          }
+        });
+      }
+    }
+
+    /* FLOR 3D */
+
+    const objectSection = $(".object-scene");
+
+    if (objectSection) {
+      const objectText = $$(".object-copy h2, .object-copy p", objectSection);
+
+      if (objectText.length) {
+        gsap.from(objectText, {
+          y: 65,
+          opacity: 0,
+          duration: 1.1,
+          stagger: 0.2,
+          ease: "power3.out",
+          scrollTrigger: {
+            trigger: objectSection,
+            start: "top 70%",
+            once: true
+          }
+        });
+      }
+
+      if (flowerGroup) {
+        gsap.to(flowerGroup.rotation, {
+          y: Math.PI * 2,
+          scrollTrigger: {
+            trigger: objectSection,
+            start: "top bottom",
+            end: "bottom top",
+            scrub: 2
+          }
+        });
+
+        gsap.to(flowerGroup.scale, {
+          x: 1.12,
+          y: 1.12,
+          z: 1.12,
+          ease: "none",
+          scrollTrigger: {
+            trigger: objectSection,
+            start: "top 80%",
+            end: "center center",
+            scrub: 1.5
+          }
+        });
+      }
+    }
+
+    /* GASTRONOMIA */
+
+    const gastronomy = $(".gastronomy");
+
+    if (gastronomy) {
+      const heading = $(".food-heading", gastronomy);
+      const cards = $$(".food-item", gastronomy);
+
+      if (heading) {
+        gsap.from(heading, {
+          y: 80,
+          opacity: 0,
+          duration: 1.1,
+          ease: "power3.out",
+          scrollTrigger: {
+            trigger: heading,
+            start: "top 80%",
+            once: true
+          }
+        });
+      }
+
+      cards.forEach((card, index) => {
+        gsap.from(card, {
+          y: 100,
+          opacity: 0,
+          scale: 0.94,
+          duration: 1.1,
+          delay: index * 0.08,
+          ease: "power3.out",
+          scrollTrigger: {
+            trigger: card,
+            start: "top 85%",
+            once: true
+          }
+        });
+
+        const image = $("img", card);
+
+        if (image) {
+          gsap.fromTo(
+            image,
+            { scale: 1.18 },
+            {
+              scale: 1,
+              ease: "none",
+              scrollTrigger: {
+                trigger: card,
+                start: "top bottom",
+                end: "bottom top",
+                scrub: 1
+              }
+            }
+          );
         }
       });
     }
 
-    // Gastronomia
+    /* CENA FINAL */
 
-    const gastronomy = document.querySelector(".gastronomy");
-
-    if (gastronomy) {
-      const cards = gastronomy.querySelectorAll(".food-card");
-
-      if (cards.length) {
-        gsap.from(cards, {
-          scrollTrigger: {
-            trigger: gastronomy,
-            start: "top 70%"
-          },
-          y: 90,
-          opacity: 0,
-          scale: 0.92,
-          duration: 1,
-          stagger: 0.18,
-          ease: "power3.out"
-        });
-      }
-
-      gsap.from(gastronomy.querySelectorAll("h2, p"), {
-        scrollTrigger: {
-          trigger: gastronomy,
-          start: "top 80%"
-        },
-        y: 45,
-        opacity: 0,
-        duration: 0.9,
-        stagger: 0.15
-      });
-    }
-
-    // Cena final
-
-    const finalScene = document.querySelector(".final-scene");
+    const finalScene = $(".final-scene");
+    const finalImage = $(".final-image");
 
     if (finalScene) {
-      gsap.from(finalScene.querySelectorAll("h2, p"), {
-        scrollTrigger: {
-          trigger: finalScene,
-          start: "top 70%"
-        },
-        y: 70,
-        opacity: 0,
-        duration: 1.2,
-        stagger: 0.2
-      });
+      if (finalImage) {
+        gsap.fromTo(
+          finalImage,
+          {
+            scale: 1.25,
+            yPercent: -5
+          },
+          {
+            scale: 1.05,
+            yPercent: 5,
+            ease: "none",
+            scrollTrigger: {
+              trigger: finalScene,
+              start: "top bottom",
+              end: "bottom top",
+              scrub: 1.5
+            }
+          }
+        );
+      }
+
+      const finalContent = $(".final-content");
+
+      if (finalContent) {
+        gsap.from(finalContent, {
+          y: 90,
+          opacity: 0,
+          duration: 1.3,
+          ease: "power3.out",
+          scrollTrigger: {
+            trigger: finalScene,
+            start: "top 70%",
+            once: true
+          }
+        });
+      }
     }
 
-    // Contato
+    /* CONTATO */
 
-    const contact = document.querySelector(".contact");
+    const contact = $(".contact");
 
     if (contact) {
-      gsap.from(contact.querySelectorAll("h2, p, a"), {
-        scrollTrigger: {
-          trigger: contact,
-          start: "top 75%"
-        },
-        y: 45,
+      const elements = $$(".contact h2, .contact > p, .contact-button", contact);
+
+      gsap.from(elements, {
+        y: 65,
         opacity: 0,
         duration: 1,
-        stagger: 0.15
+        stagger: 0.16,
+        ease: "power3.out",
+        scrollTrigger: {
+          trigger: contact,
+          start: "top 75%",
+          once: true
+        }
       });
     }
+
+    /* REVELAÇÃO DE SEÇÕES */
+
+    $$(".manifesto, .nature, .object-scene, .gastronomy, .final-scene, .contact")
+      .forEach(section => {
+        gsap.fromTo(
+          section,
+          { "--scene-progress": 0 },
+          {
+            "--scene-progress": 1,
+            ease: "none",
+            scrollTrigger: {
+              trigger: section,
+              start: "top bottom",
+              end: "bottom top",
+              scrub: 1
+            }
+          }
+        );
+      });
+
+    ScrollTrigger.refresh();
   }
 
   /* =====================================================
-     10. MOVIMENTO DO MOUSE NO DESKTOP
+     9. MOVIMENTO DO MOUSE NO DESKTOP
   ===================================================== */
 
   if (!isMobile && !reduceMotion) {
-    const hero = document.querySelector(".hero");
+    const hero = $(".hero");
 
     if (hero) {
       hero.addEventListener("mousemove", event => {
@@ -654,7 +772,7 @@ document.addEventListener("DOMContentLoaded", () => {
         const x = (event.clientX - rect.left) / rect.width - 0.5;
         const y = (event.clientY - rect.top) / rect.height - 0.5;
 
-        const image = hero.querySelector(".hero-image");
+        const image = $(".hero-image", hero);
 
         if (image) {
           image.style.transform =
@@ -663,30 +781,38 @@ document.addEventListener("DOMContentLoaded", () => {
       });
 
       hero.addEventListener("mouseleave", () => {
-        const image = hero.querySelector(".hero-image");
+        const image = $(".hero-image", hero);
 
-        if (image) {
-          image.style.transform = "";
-        }
+        if (image) image.style.transform = "";
       });
     }
   }
 
   /* =====================================================
-     11. ANO AUTOMÁTICO NO RODAPÉ
+     10. ANO AUTOMÁTICO
   ===================================================== */
 
-  document.querySelectorAll("[data-year]").forEach(element => {
+  $$("[data-year]").forEach(element => {
     element.textContent = new Date().getFullYear();
   });
 
   /* =====================================================
-     12. PROTEÇÃO DE REDIMENSIONAMENTO
+     11. REDIMENSIONAMENTO
   ===================================================== */
 
+  let resizeTimeout;
+
   window.addEventListener("resize", () => {
-    resizeHero();
-    resizeObject();
+    clearTimeout(resizeTimeout);
+
+    resizeTimeout = setTimeout(() => {
+      resizeHero();
+      resizeObject();
+
+      if (window.ScrollTrigger) {
+        ScrollTrigger.refresh();
+      }
+    }, 180);
   });
 
 });
