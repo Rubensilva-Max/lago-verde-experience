@@ -1,7 +1,7 @@
 
 /* =====================================================
    LAGO VERDE EXPERIENCE
-   CINEMATIC SCROLL SYSTEM — V2
+   CINEMATIC SCROLL SYSTEM — V3
    Three.js + GSAP + ScrollTrigger
 ===================================================== */
 
@@ -80,7 +80,9 @@ document.addEventListener("DOMContentLoaded", () => {
   if (document.readyState === "complete") {
     finishLoading();
   } else {
-    window.addEventListener("load", finishLoading, { once: true });
+    window.addEventListener("load", finishLoading, {
+      once: true
+    });
   }
 
   /* =====================================================
@@ -105,7 +107,11 @@ document.addEventListener("DOMContentLoaded", () => {
       link.addEventListener("click", () => {
         menuToggle.classList.remove("active");
         nav.classList.remove("open");
-        menuToggle.setAttribute("aria-expanded", "false");
+
+        menuToggle.setAttribute(
+          "aria-expanded",
+          "false"
+        );
       });
     });
   }
@@ -181,18 +187,29 @@ document.addEventListener("DOMContentLoaded", () => {
     });
 
     heroRenderer.setPixelRatio(
-      Math.min(window.devicePixelRatio, isMobile ? 1.25 : 1.7)
+      Math.min(
+        window.devicePixelRatio,
+        isMobile ? 1.25 : 1.7
+      )
     );
 
     const particleCount = isMobile ? 180 : 420;
 
-    const positions = new Float32Array(particleCount * 3);
+    const positions = new Float32Array(
+      particleCount * 3
+    );
+
     const sizes = new Float32Array(particleCount);
 
     for (let i = 0; i < particleCount; i++) {
-      positions[i * 3] = (Math.random() - 0.5) * 22;
-      positions[i * 3 + 1] = (Math.random() - 0.5) * 14;
-      positions[i * 3 + 2] = (Math.random() - 0.5) * 10;
+      positions[i * 3] =
+        (Math.random() - 0.5) * 22;
+
+      positions[i * 3 + 1] =
+        (Math.random() - 0.5) * 14;
+
+      positions[i * 3 + 2] =
+        (Math.random() - 0.5) * 10;
 
       sizes[i] = Math.random() * 2.5 + 0.5;
     }
@@ -218,19 +235,27 @@ document.addEventListener("DOMContentLoaded", () => {
       depthWrite: false
     });
 
-    heroParticles = new THREE.Points(geometry, material);
+    heroParticles = new THREE.Points(
+      geometry,
+      material
+    );
 
     heroScene.add(heroParticles);
 
     resizeHero();
 
     function animateHero() {
-      heroAnimation = requestAnimationFrame(animateHero);
+      heroAnimation = requestAnimationFrame(
+        animateHero
+      );
 
       heroParticles.rotation.y += 0.00035;
       heroParticles.rotation.x += 0.00015;
 
-      heroRenderer.render(heroScene, heroCamera);
+      heroRenderer.render(
+        heroScene,
+        heroCamera
+      );
     }
 
     animateHero();
@@ -239,7 +264,9 @@ document.addEventListener("DOMContentLoaded", () => {
   function resizeHero() {
     const canvas = $("#heroCanvas");
 
-    if (!canvas || !heroRenderer || !heroCamera) return;
+    if (!canvas || !heroRenderer || !heroCamera) {
+      return;
+    }
 
     const width = canvas.clientWidth || window.innerWidth;
     const height = canvas.clientHeight || window.innerHeight;
@@ -277,7 +304,10 @@ document.addEventListener("DOMContentLoaded", () => {
     });
 
     objectRenderer.setPixelRatio(
-      Math.min(window.devicePixelRatio, isMobile ? 1.25 : 1.7)
+      Math.min(
+        window.devicePixelRatio,
+        isMobile ? 1.25 : 1.7
+      )
     );
 
     objectRenderer.outputEncoding = THREE.sRGBEncoding;
@@ -312,7 +342,9 @@ document.addEventListener("DOMContentLoaded", () => {
 
       const petal = new THREE.Mesh(
         petalGeometry,
-        i % 2 === 0 ? goldMaterial : greenMaterial
+        i % 2 === 0
+          ? goldMaterial
+          : greenMaterial
       );
 
       petal.scale.set(0.42, 1.15, 0.19);
@@ -388,7 +420,9 @@ document.addEventListener("DOMContentLoaded", () => {
     resizeObject();
 
     function animateObject() {
-      objectAnimation = requestAnimationFrame(animateObject);
+      objectAnimation = requestAnimationFrame(
+        animateObject
+      );
 
       flowerGroup.rotation.y += 0.003;
       flowerGroup.rotation.z += 0.0015;
@@ -396,7 +430,10 @@ document.addEventListener("DOMContentLoaded", () => {
       flowerGroup.position.y =
         Math.sin(Date.now() * 0.0008) * 0.13;
 
-      objectRenderer.render(objectScene, objectCamera);
+      objectRenderer.render(
+        objectScene,
+        objectCamera
+      );
     }
 
     animateObject();
@@ -405,7 +442,13 @@ document.addEventListener("DOMContentLoaded", () => {
   function resizeObject() {
     const canvas = $("#objectCanvas");
 
-    if (!canvas || !objectRenderer || !objectCamera) return;
+    if (
+      !canvas ||
+      !objectRenderer ||
+      !objectCamera
+    ) {
+      return;
+    }
 
     const width = canvas.clientWidth || window.innerWidth;
     const height = canvas.clientHeight || 500;
@@ -470,7 +513,9 @@ document.addEventListener("DOMContentLoaded", () => {
     if (heroImage) {
       gsap.fromTo(
         heroImage,
-        { scale: 1.18 },
+        {
+          scale: 1.18
+        },
         {
           scale: 1,
           duration: 2.2,
@@ -509,7 +554,9 @@ document.addEventListener("DOMContentLoaded", () => {
 
       gsap.fromTo(
         manifesto,
-        { backgroundColor: "#0B402F" },
+        {
+          backgroundColor: "#0B402F"
+        },
         {
           backgroundColor: "#0A3528",
           scrollTrigger: {
@@ -569,7 +616,10 @@ document.addEventListener("DOMContentLoaded", () => {
     const objectSection = $(".object-scene");
 
     if (objectSection) {
-      const objectText = $$(".object-copy h2, .object-copy p", objectSection);
+      const objectText = $$(
+        ".object-copy h2, .object-copy p",
+        objectSection
+      );
 
       if (objectText.length) {
         gsap.from(objectText, {
@@ -654,7 +704,9 @@ document.addEventListener("DOMContentLoaded", () => {
         if (image) {
           gsap.fromTo(
             image,
-            { scale: 1.18 },
+            {
+              scale: 1.18
+            },
             {
               scale: 1,
               ease: "none",
@@ -719,7 +771,10 @@ document.addEventListener("DOMContentLoaded", () => {
     const contact = $(".contact");
 
     if (contact) {
-      const elements = $$(".contact h2, .contact > p, .contact-button", contact);
+      const elements = $$(
+        ".contact h2, .contact > p, .contact-button",
+        contact
+      );
 
       gsap.from(elements, {
         y: 65,
@@ -735,25 +790,80 @@ document.addEventListener("DOMContentLoaded", () => {
       });
     }
 
-    /* REVELAÇÃO DE SEÇÕES */
+    /* =================================================
+       TRANSIÇÕES CINEMATOGRÁFICAS ENTRE CENAS
+    ================================================= */
 
-    $$(".manifesto, .nature, .object-scene, .gastronomy, .final-scene, .contact")
-      .forEach(section => {
-        gsap.fromTo(
-          section,
-          { "--scene-progress": 0 },
-          {
-            "--scene-progress": 1,
+    const scenes = $$(".scene");
+
+    scenes.forEach((scene, index) => {
+      if (index === 0) return;
+
+      const previousScene = scenes[index - 1];
+
+      // Progresso visual da cena atual
+      gsap.set(scene, {
+        "--scene-progress": 0
+      });
+
+      gsap.to(scene, {
+        "--scene-progress": 1,
+        ease: "none",
+        scrollTrigger: {
+          trigger: scene,
+          start: "top 85%",
+          end: "top 15%",
+          scrub: 1.2
+        }
+      });
+
+      // Saída gradual do conteúdo anterior
+      if (previousScene) {
+        const previousContent = $(
+          ".hero-content, .manifesto-content, .nature-content, .object-copy, .food-heading, .final-content",
+          previousScene
+        );
+
+        if (previousContent) {
+          gsap.to(previousContent, {
+            y: -45,
+            opacity: 0.45,
             ease: "none",
             scrollTrigger: {
-              trigger: section,
+              trigger: scene,
+              start: "top 90%",
+              end: "top 20%",
+              scrub: 1.2
+            }
+          });
+        }
+      }
+
+      // Profundidade da imagem de cada cena
+      const visualLayers = $(
+        ".hero-image, .nature-image, .final-image",
+        scene
+      );
+
+      if (visualLayers) {
+        gsap.fromTo(
+          visualLayers,
+          {
+            scale: 1.12
+          },
+          {
+            scale: 1,
+            ease: "none",
+            scrollTrigger: {
+              trigger: scene,
               start: "top bottom",
-              end: "bottom top",
-              scrub: 1
+              end: "center center",
+              scrub: 1.3
             }
           }
         );
-      });
+      }
+    });
 
     ScrollTrigger.refresh();
   }
@@ -769,8 +879,11 @@ document.addEventListener("DOMContentLoaded", () => {
       hero.addEventListener("mousemove", event => {
         const rect = hero.getBoundingClientRect();
 
-        const x = (event.clientX - rect.left) / rect.width - 0.5;
-        const y = (event.clientY - rect.top) / rect.height - 0.5;
+        const x =
+          (event.clientX - rect.left) / rect.width - 0.5;
+
+        const y =
+          (event.clientY - rect.top) / rect.height - 0.5;
 
         const image = $(".hero-image", hero);
 
