@@ -690,3 +690,222 @@ document.addEventListener("DOMContentLoaded", () => {
   });
 
 });
+/* =========================================
+   LAGO VERDE EXPERIENCE
+   CINEMATIC SCROLL — ETAPA 2
+========================================= */
+
+(function cinematicExperience() {
+  if (!window.gsap || !window.ScrollTrigger) {
+    console.warn("GSAP ou ScrollTrigger não carregado.");
+    return;
+  }
+
+  if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    return;
+  }
+
+  gsap.registerPlugin(ScrollTrigger);
+
+  // Evita duplicar animações
+  if (window.lagoVerdeCinematicReady) return;
+  window.lagoVerdeCinematicReady = true;
+
+  // Pequena pausa para garantir que as dimensões foram calculadas
+  window.addEventListener("load", () => {
+    ScrollTrigger.refresh();
+  });
+
+  // =====================================
+  // 1. IMAGENS COM ZOOM CINEMATOGRÁFICO
+  // =====================================
+
+  document.querySelectorAll(
+    ".nature img, .final-scene img"
+  ).forEach(image => {
+
+    gsap.fromTo(image,
+      {
+        scale: 1.22,
+        yPercent: 5
+      },
+      {
+        scale: 1,
+        yPercent: -5,
+        ease: "none",
+        scrollTrigger: {
+          trigger: image.closest("section") || image,
+          start: "top bottom",
+          end: "bottom top",
+          scrub: 1.5
+        }
+      }
+    );
+
+  });
+
+  // =====================================
+  // 2. TEXTOS COM ENTRADA EDITORIAL
+  // =====================================
+
+  const textSelectors = [
+    ".manifesto h2",
+    ".nature h2",
+    ".object-scene h2",
+    ".gastronomy h2",
+    ".final-scene h2",
+    ".contact h2"
+  ];
+
+  textSelectors.forEach(selector => {
+
+    document.querySelectorAll(selector).forEach(title => {
+
+      gsap.fromTo(title,
+        {
+          opacity: 0,
+          y: 90,
+          clipPath: "inset(0 0 100% 0)"
+        },
+        {
+          opacity: 1,
+          y: 0,
+          clipPath: "inset(0 0 0% 0)",
+          duration: 1.3,
+          ease: "power4.out",
+          scrollTrigger: {
+            trigger: title,
+            start: "top 85%",
+            toggleActions: "play none none reverse"
+          }
+        }
+      );
+
+    });
+
+  });
+
+  // =====================================
+  // 3. PARALLAX DAS SEÇÕES
+  // =====================================
+
+  document.querySelectorAll(
+    ".manifesto, .nature, .object-scene, .gastronomy, .final-scene"
+  ).forEach(section => {
+
+    const content = section.querySelector(
+      "p, .food-card, .section-content"
+    );
+
+    if (!content) return;
+
+    gsap.fromTo(content,
+      {
+        y: 45
+      },
+      {
+        y: -35,
+        ease: "none",
+        scrollTrigger: {
+          trigger: section,
+          start: "top bottom",
+          end: "bottom top",
+          scrub: 1
+        }
+      }
+    );
+
+  });
+
+  // =====================================
+  // 4. CARTÕES COM PROFUNDIDADE
+  // =====================================
+
+  document.querySelectorAll(".food-card").forEach((card, index) => {
+
+    gsap.fromTo(card,
+      {
+        opacity: 0,
+        y: 100,
+        rotateX: 8,
+        scale: 0.94
+      },
+      {
+        opacity: 1,
+        y: 0,
+        rotateX: 0,
+        scale: 1,
+        duration: 1.2,
+        delay: index * 0.08,
+        ease: "power3.out",
+        scrollTrigger: {
+          trigger: card,
+          start: "top 90%",
+          toggleActions: "play none none reverse"
+        }
+      }
+    );
+
+  });
+
+  // =====================================
+  // 5. TRANSIÇÃO DE ESCALA ENTRE CENAS
+  // =====================================
+
+  document.querySelectorAll(
+    ".nature, .final-scene"
+  ).forEach(section => {
+
+    const image = section.querySelector("img");
+
+    if (!image) return;
+
+    gsap.to(image, {
+      scale: 1.12,
+      ease: "none",
+      scrollTrigger: {
+        trigger: section,
+        start: "bottom 90%",
+        end: "bottom top",
+        scrub: 1
+      }
+    });
+
+  });
+
+  // =====================================
+  // 6. ELEMENTOS DECORATIVOS
+  // =====================================
+
+  document.querySelectorAll(
+    ".manifesto, .gastronomy, .contact"
+  ).forEach(section => {
+
+    const paragraphs = section.querySelectorAll("p");
+
+    if (!paragraphs.length) return;
+
+    gsap.from(paragraphs, {
+      opacity: 0,
+      y: 35,
+      duration: 1,
+      stagger: 0.16,
+      ease: "power2.out",
+      scrollTrigger: {
+        trigger: section,
+        start: "top 75%",
+        toggleActions: "play none none reverse"
+      }
+    });
+
+  });
+
+  // =====================================
+  // 7. ATUALIZAR POSIÇÕES
+  // =====================================
+
+  setTimeout(() => {
+    ScrollTrigger.refresh();
+  }, 1200);
+
+})();
