@@ -1277,3 +1277,50 @@ body::after {
     will-change: auto;
   }
 }
+/* ==========================================
+   FLOR 3D — CENA CENTRAL CINEMATOGRÁFICA
+========================================== */
+
+.object-scene {
+  position: relative;
+  min-height: 100vh;
+  min-height: 100svh;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  isolation: isolate;
+}
+
+.object-scene #objectCanvas {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  width: 100% !important;
+  height: 100% !important;
+  min-height: 100% !important;
+  display: block;
+  pointer-events: none;
+}
+
+.object-scene > *:not(#objectCanvas) {
+  position: relative;
+  z-index: 2;
+}
+
+.object-scene h2,
+.object-scene p {
+  position: relative;
+  z-index: 2;
+}
+
+@media (max-width: 768px) {
+  .object-scene {
+    min-height: 100svh;
+    padding: 70px 20px;
+  }
+
+  .object-scene #objectCanvas {
+    width: 100% !important;
+    height: 100% !important;
+  }
+}
