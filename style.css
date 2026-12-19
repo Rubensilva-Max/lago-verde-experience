@@ -1,6 +1,7 @@
+
 /* =========================================
    LAGO VERDE — BEYOND NATURE
-   CINEMATIC EXPERIENCE
+   CINEMATIC EXPERIENCE V3
 ========================================= */
 
 :root {
@@ -61,7 +62,7 @@ img {
   color: var(--dark);
 }
 
-/* TEXTURAS */
+/* TEXTURA CINEMATOGRÁFICA */
 
 body::after {
   content: "";
@@ -71,6 +72,25 @@ body::after {
   pointer-events: none;
   opacity: .035;
   background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 180 180' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.4'/%3E%3C/svg%3E");
+}
+
+/* LUZ AMBIENTE */
+
+.hero,
+.manifesto,
+.nature,
+.object-scene,
+.gastronomy,
+.final-scene,
+.contact {
+  isolation: isolate;
+}
+
+.manifesto,
+.gastronomy,
+.contact {
+  background-image:
+    radial-gradient(ellipse at 80% 20%, rgba(201,164,91,.075), transparent 45%);
 }
 
 /* LOADER */
@@ -98,6 +118,7 @@ body::after {
   font-size: 66px;
   color: var(--gold);
   letter-spacing: 5px;
+  text-shadow: 0 0 35px rgba(201,164,91,.2);
 }
 
 .loader > span {
@@ -156,6 +177,7 @@ body::after {
   font-size: 22px;
   letter-spacing: 3px;
   white-space: nowrap;
+  transition: color .4s;
 }
 
 .logo span {
@@ -221,7 +243,6 @@ body::after {
   display: flex;
   align-items: center;
   overflow: hidden;
-  isolation: isolate;
   background: var(--deep);
 }
 
@@ -243,6 +264,7 @@ body::after {
     center 55% / cover;
   transform: scale(1.12);
   animation: heroReveal 2s var(--ease) forwards;
+  will-change: transform;
 }
 
 @keyframes heroReveal {
@@ -283,6 +305,7 @@ body::after {
   font-weight: 400;
   letter-spacing: -5px;
   margin: 30px 0;
+  text-shadow: 0 10px 50px rgba(0,0,0,.2);
 }
 
 .hero-title span {
@@ -306,11 +329,12 @@ body::after {
   color: var(--gold-light);
   border-bottom: 1px solid rgba(201,164,91,.5);
   padding-bottom: 13px;
-  transition: gap .4s var(--ease);
+  transition: gap .4s var(--ease), color .4s;
 }
 
 .hero-link:hover {
   gap: 40px;
+  color: white;
 }
 
 .hero-link i {
@@ -347,17 +371,25 @@ body::after {
   background: rgba(255,255,255,.22);
 }
 
+.hero-bottom-line::after {
+  content: "";
+  display: block;
+  width: 25%;
+  height: 1px;
+  background: var(--gold);
+  box-shadow: 0 0 12px rgba(201,164,91,.6);
+}
+
 /* CENA 02 — MANIFESTO */
 
 .manifesto {
   min-height: 850px;
   position: relative;
   overflow: hidden;
-  background: var(--green);
+  background-color: var(--green);
   display: flex;
   align-items: center;
   padding: 120px 10%;
-  isolation: isolate;
 }
 
 .manifesto::before {
@@ -374,6 +406,12 @@ body::after {
     0 0 0 65px rgba(230,206,155,.025),
     0 0 0 130px rgba(230,206,155,.02);
   z-index: -1;
+  animation: ringBreath 9s ease-in-out infinite alternate;
+}
+
+@keyframes ringBreath {
+  from { opacity: .45; }
+  to { opacity: 1; }
 }
 
 .manifesto-top {
@@ -423,6 +461,7 @@ body::after {
   font-size: clamp(250px,35vw,520px);
   color: rgba(255,255,255,.035);
   pointer-events: none;
+  user-select: none;
 }
 
 /* CENA 03 — NATUREZA */
@@ -434,13 +473,13 @@ body::after {
   overflow: hidden;
   display: flex;
   align-items: center;
-  isolation: isolate;
 }
 
 .nature-image {
   position: absolute;
   inset: 0;
   z-index: -3;
+  overflow: hidden;
 }
 
 .nature-image img {
@@ -460,6 +499,8 @@ body::after {
 .nature-content {
   margin-left: 10%;
   max-width: 650px;
+  position: relative;
+  z-index: 2;
 }
 
 .nature-content h2,
@@ -501,10 +542,13 @@ body::after {
 }
 
 /* CENA 04 — OBJETO 3D */
+/* Canvas e dimensões preservados */
 
 .object-scene {
   min-height: 850px;
-  background: #E9E5D9;
+  background:
+    radial-gradient(circle at 75% 45%, rgba(255,255,255,.55), transparent 35%),
+    #E9E5D9;
   color: #173C2B;
   display: grid;
   grid-template-columns: 1fr 1.1fr;
@@ -524,6 +568,9 @@ body::after {
   left: 50%;
   top: 50%;
   transform: translate(-50%,-50%);
+  box-shadow:
+    0 0 0 45px rgba(11,64,47,.025),
+    0 0 0 90px rgba(11,64,47,.018);
 }
 
 .object-copy {
@@ -574,13 +621,29 @@ body::after {
 /* CENA 05 — GASTRONOMIA */
 
 .gastronomy {
-  background: var(--deep);
+  background-color: var(--deep);
   padding: 150px 8%;
   overflow: hidden;
+  position: relative;
+}
+
+.gastronomy::before {
+  content: "";
+  position: absolute;
+  width: 500px;
+  height: 500px;
+  top: 5%;
+  right: -250px;
+  border-radius: 50%;
+  background: rgba(11,64,47,.2);
+  filter: blur(100px);
+  pointer-events: none;
 }
 
 .food-heading {
   margin-bottom: 80px;
+  position: relative;
+  z-index: 1;
 }
 
 .food-heading h2 {
@@ -599,20 +662,25 @@ body::after {
   grid-template-columns: 1.35fr .8fr;
   grid-template-rows: 380px 300px;
   gap: 22px;
+  position: relative;
+  z-index: 1;
 }
 
 .food-item {
   position: relative;
   overflow: hidden;
   background: var(--green);
+  isolation: isolate;
 }
 
 .food-item img {
-  transition: transform 1.2s var(--ease);
+  transition: transform 1.2s var(--ease), filter 1.2s;
+  will-change: transform;
 }
 
 .food-item:hover img {
   transform: scale(1.08);
+  filter: brightness(1.12);
 }
 
 .food-main {
@@ -629,6 +697,7 @@ body::after {
   inset: 0;
   background: linear-gradient(0deg,rgba(3,13,9,.8),transparent 55%);
   pointer-events: none;
+  z-index: 1;
 }
 
 .food-caption {
@@ -636,6 +705,11 @@ body::after {
   z-index: 2;
   left: 30px;
   bottom: 30px;
+  transition: transform .6s var(--ease);
+}
+
+.food-item:hover .food-caption {
+  transform: translateY(-7px);
 }
 
 .food-caption span {
@@ -662,6 +736,12 @@ body::after {
   font-size: 10px;
   letter-spacing: 2px;
   color: var(--gold-light);
+  transition: border-color .4s, color .4s;
+}
+
+.menu-link:hover {
+  border-color: var(--gold);
+  color: white;
 }
 
 .menu-link i {
@@ -685,7 +765,6 @@ body::after {
   justify-content: center;
   text-align: center;
   overflow: hidden;
-  isolation: isolate;
 }
 
 .final-image {
@@ -696,22 +775,27 @@ body::after {
     url("https://images.unsplash.com/photo-1441974231531-c6227db76b6e?auto=format&fit=crop&w=2200&q=90")
     center/cover;
   transform: scale(1.1);
+  will-change: transform;
 }
 
 .final-shade {
   position: absolute;
   inset: 0;
   z-index: -2;
-  background: rgba(3,13,9,.65);
+  background:
+    linear-gradient(180deg,rgba(3,13,9,.35),rgba(3,13,9,.72));
 }
 
 .final-content {
   padding: 30px;
   max-width: 950px;
+  position: relative;
+  z-index: 2;
 }
 
 .final-content h2 {
   font-size: clamp(55px,8vw,110px);
+  text-shadow: 0 8px 35px rgba(0,0,0,.25);
 }
 
 .final-content p {
@@ -733,7 +817,7 @@ body::after {
 .contact {
   min-height: 780px;
   padding: 130px 8%;
-  background: var(--green);
+  background-color: var(--green);
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -753,17 +837,21 @@ body::after {
   box-shadow:
     0 0 0 55px rgba(230,206,155,.025),
     0 0 0 110px rgba(230,206,155,.02);
+  animation: ringBreath 9s ease-in-out infinite alternate;
 }
 
 .contact h2 {
   font-size: clamp(65px,9vw,120px);
   position: relative;
+  z-index: 1;
 }
 
 .contact > p {
   font-size: 13px;
   color: rgba(255,255,255,.7);
   margin-bottom: 35px;
+  position: relative;
+  z-index: 1;
 }
 
 .contact-button {
@@ -780,12 +868,13 @@ body::after {
   font-size: 9px;
   font-weight: 700;
   letter-spacing: 1.5px;
-  transition: background .3s, transform .3s;
+  transition: background .3s, transform .3s, box-shadow .3s;
 }
 
 .contact-button:hover {
   background: var(--gold-light);
   transform: translateY(-5px);
+  box-shadow: 0 15px 40px rgba(0,0,0,.2);
 }
 
 .contact-button i {
@@ -800,6 +889,7 @@ body::after {
   letter-spacing: 2px;
   line-height: 2.5;
   color: rgba(255,255,255,.6);
+  z-index: 1;
 }
 
 /* FOOTER */
@@ -820,6 +910,11 @@ body::after {
   font-size: 8px;
   letter-spacing: 1.5px;
   color: rgba(255,255,255,.5);
+  transition: color .3s;
+}
+
+.footer > a:last-child:hover {
+  color: var(--gold-light);
 }
 
 /* ESTADOS GSAP */
@@ -833,6 +928,36 @@ body::after {
 
 .scene {
   position: relative;
+}
+
+/* ACABAMENTO E PERFORMANCE */
+
+.hero-image,
+.nature-image img,
+.final-image,
+.food-item img {
+  backface-visibility: hidden;
+}
+
+.hero,
+.manifesto,
+.nature,
+.object-scene,
+.gastronomy,
+.final-scene,
+.contact {
+  scroll-margin-top: 0;
+}
+
+button,
+a {
+  -webkit-tap-highlight-color: transparent;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .food-item {
+    cursor: pointer;
+  }
 }
 
 /* RESPONSIVIDADE */
@@ -1087,35 +1212,4 @@ body::after {
 
   .footer {
     padding: 35px 20px;
-    flex-direction: column;
-    text-align: center;
-    justify-content: center;
-    gap: 18px;
-  }
-}
-
-@media (max-width: 380px) {
-  .hero-title {
-    font-size: 53px;
-  }
-
-  .manifesto-title {
-    font-size: 49px;
-  }
-
-  .object-stage {
-    height: 320px;
-  }
-
-  .food-gallery {
-    grid-template-rows: 320px 240px 240px;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after {
-    animation-duration: .01ms !important;
-    transition-duration: .01ms !important;
-    scroll-behavior: auto !important;
-  }
-}
+    flex-direc
