@@ -1,242 +1,176 @@
-/* =====================================================
+/* ==========================================
    LAGO VERDE EXPERIENCE
-   SISTEMA COMPLETO DE ANIMAÇÕES
-   GSAP + SCROLLTRIGGER + THREE.JS
-===================================================== */
+   SISTEMA CINEMATOGRÁFICO COMPLETO
+========================================== */
 
 document.addEventListener("DOMContentLoaded", () => {
 
-  const isMobile = window.innerWidth <= 768;
-  const reduceMotion = window.matchMedia(
+  const mobile = window.innerWidth <= 768;
+  const reduced = window.matchMedia(
     "(prefers-reduced-motion: reduce)"
   ).matches;
 
+  let flowerGroup;
+  let petals = [];
+  let renderer;
+  let scene;
+  let camera;
   let heroRenderer;
   let heroScene;
   let heroCamera;
   let heroParticles;
 
-  let objectRenderer;
-  let objectScene;
-  let objectCamera;
-  let flowerGroup;
-
-  let animationStarted = false;
-
-  /* =====================================================
-     1. LOADER
-  ===================================================== */
+  /* ======================================
+     LOADER
+  ====================================== */
 
   const loader = document.querySelector(".loader");
 
   document.body.classList.add("loading");
 
-  function finishLoading() {
-
-    if (animationStarted) return;
-    animationStarted = true;
+  function start() {
+    if (window.startedExperience) return;
+    window.startedExperience = true;
 
     if (window.gsap && loader) {
-
       gsap.to(loader, {
         opacity: 0,
-        duration: 1,
-        delay: 0.3,
-        ease: "power2.inOut",
-
+        duration: 0.8,
+        delay: 0.2,
         onComplete: () => {
           loader.style.display = "none";
           document.body.classList.remove("loading");
-          startExperience();
+          initialize();
         }
       });
-
     } else {
-
       if (loader) loader.style.display = "none";
-
       document.body.classList.remove("loading");
-
-      startExperience();
+      initialize();
     }
   }
 
   if (document.readyState === "complete") {
-    finishLoading();
+    start();
   } else {
-    window.addEventListener("load", finishLoading, {
-      once: true
-    });
+    window.addEventListener("load", start, { once: true });
   }
 
-  /* =====================================================
-     2. MENU MOBILE
-  ===================================================== */
+  /* ======================================
+     MENU MOBILE
+  ====================================== */
 
-  const menuToggle = document.querySelector(".menu-toggle");
+  const toggle = document.querySelector(".menu-toggle");
   const nav = document.querySelector(".nav");
 
-  if (menuToggle && nav) {
-
-    menuToggle.setAttribute("aria-expanded", "false");
-
-    menuToggle.addEventListener("click", () => {
-
-      menuToggle.classList.toggle("active");
+  if (toggle && nav) {
+    toggle.addEventListener("click", () => {
+      toggle.classList.toggle("active");
       nav.classList.toggle("open");
 
-      const isOpen = nav.classList.contains("open");
-
-      menuToggle.setAttribute("aria-expanded", isOpen);
+      toggle.setAttribute(
+        "aria-expanded",
+        nav.classList.contains("open")
+      );
     });
 
     nav.querySelectorAll("a").forEach(link => {
-
       link.addEventListener("click", () => {
-
-        menuToggle.classList.remove("active");
+        toggle.classList.remove("active");
         nav.classList.remove("open");
-
-        menuToggle.setAttribute("aria-expanded", "false");
-
+        toggle.setAttribute("aria-expanded", "false");
       });
-
     });
-
   }
 
-  /* =====================================================
-     3. HEADER DINÂMICO
-  ===================================================== */
+  /* ======================================
+     HEADER
+  ====================================== */
 
   const header = document.querySelector(".header");
 
-  function updateHeader() {
+  window.addEventListener("scroll", () => {
+    if (header) {
+      header.classList.toggle("scrolled", window.scrollY > 70);
+    }
+  }, { passive: true });
 
-    if (!header) return;
-
-    header.classList.toggle(
-      "scrolled",
-      window.scrollY > 70
-    );
-
-  }
-
-  window.addEventListener("scroll", updateHeader, {
-    passive: true
-  });
-
-  updateHeader();
-
-  /* =====================================================
-     4. NAVEGAÇÃO SUAVE
-  ===================================================== */
+  /* ======================================
+     NAVEGAÇÃO SUAVE
+  ====================================== */
 
   document.querySelectorAll('a[href^="#"]').forEach(link => {
-
     link.addEventListener("click", event => {
-
-      const targetId = link.getAttribute("href");
-
-      if (!targetId || targetId === "#") return;
-
-      const target = document.querySelector(targetId);
+      const target = document.querySelector(
+        link.getAttribute("href")
+      );
 
       if (!target) return;
 
       event.preventDefault();
 
       target.scrollIntoView({
-        behavior: reduceMotion ? "auto" : "smooth",
-        block: "start"
+        behavior: reduced ? "auto" : "smooth"
       });
-
     });
-
   });
 
-  /* =====================================================
-     5. INICIALIZAÇÃO
-  ===================================================== */
+  /* ======================================
+     INICIALIZAÇÃO
+  ====================================== */
 
-  function startExperience() {
+  function initialize() {
+    createParticles();
+    createFlower();
 
-    createHeroParticles();
-    create3DObject();
+    document.querySelectorAll("[data-year]").forEach(el => {
+      el.textContent = new Date().getFullYear();
+    });
 
-    if (
-      !window.gsap ||
-      !window.ScrollTrigger ||
-      reduceMotion
-    ) {
-      return;
-    }
+    if (!window.gsap || !window.ScrollTrigger || reduced) return;
 
     gsap.registerPlugin(ScrollTrigger);
 
-    startHeroAnimations();
-    startScrollAnimations();
+    animateHero();
+    animateSections();
+    animateFlowerOnScroll();
 
-    setTimeout(() => {
-      ScrollTrigger.refresh();
-    }, 500);
-
+    setTimeout(() => ScrollTrigger.refresh(), 600);
   }
 
-  /* =====================================================
-     6. PARTÍCULAS DO HERO
-  ===================================================== */
+  /* ======================================
+     PARTÍCULAS DO HERO
+  ====================================== */
 
-  function createHeroParticles() {
-
+  function createParticles() {
     const canvas = document.querySelector("#heroCanvas");
 
     if (!canvas || !window.THREE) return;
 
     heroScene = new THREE.Scene();
 
-    heroCamera = new THREE.PerspectiveCamera(
-      60,
-      1,
-      0.1,
-      100
-    );
-
+    heroCamera = new THREE.PerspectiveCamera(60, 1, 0.1, 100);
     heroCamera.position.z = 9;
 
     heroRenderer = new THREE.WebGLRenderer({
       canvas,
       alpha: true,
-      antialias: !isMobile
+      antialias: !mobile
     });
 
     heroRenderer.setPixelRatio(
-      Math.min(window.devicePixelRatio, isMobile ? 1.25 : 1.7)
+      Math.min(window.devicePixelRatio, mobile ? 1.25 : 1.7)
     );
 
     resizeHero();
 
-    const particleCount = isMobile ? 180 : 420;
+    const count = mobile ? 150 : 350;
+    const positions = new Float32Array(count * 3);
 
-    const positions = new Float32Array(
-      particleCount * 3
-    );
-
-    const sizes = new Float32Array(particleCount);
-
-    for (let i = 0; i < particleCount; i++) {
-
-      positions[i * 3] =
-        (Math.random() - 0.5) * 22;
-
-      positions[i * 3 + 1] =
-        (Math.random() - 0.5) * 14;
-
-      positions[i * 3 + 2] =
-        (Math.random() - 0.5) * 10;
-
-      sizes[i] = Math.random() * 2.5 + 0.5;
-
+    for (let i = 0; i < count; i++) {
+      positions[i * 3] = (Math.random() - 0.5) * 22;
+      positions[i * 3 + 1] = (Math.random() - 0.5) * 14;
+      positions[i * 3 + 2] = (Math.random() - 0.5) * 10;
     }
 
     const geometry = new THREE.BufferGeometry();
@@ -246,723 +180,413 @@ document.addEventListener("DOMContentLoaded", () => {
       new THREE.BufferAttribute(positions, 3)
     );
 
-    geometry.setAttribute(
-      "size",
-      new THREE.BufferAttribute(sizes, 1)
-    );
-
     const material = new THREE.PointsMaterial({
-
       color: 0xd7bd83,
-      size: isMobile ? 0.045 : 0.065,
+      size: mobile ? 0.045 : 0.06,
       transparent: true,
-      opacity: 0.75,
+      opacity: 0.7,
       blending: THREE.AdditiveBlending,
       depthWrite: false
-
     });
 
-    heroParticles = new THREE.Points(
-      geometry,
-      material
-    );
-
+    heroParticles = new THREE.Points(geometry, material);
     heroScene.add(heroParticles);
 
-    function animateHero() {
+    function animate() {
+      requestAnimationFrame(animate);
 
-      requestAnimationFrame(animateHero);
-
-      if (!reduceMotion) {
-
-        heroParticles.rotation.y += 0.00035;
-        heroParticles.rotation.x += 0.00015;
-
+      if (!reduced) {
+        heroParticles.rotation.y += 0.0003;
+        heroParticles.rotation.x += 0.0001;
       }
 
-      heroRenderer.render(
-        heroScene,
-        heroCamera
-      );
-
+      heroRenderer.render(heroScene, heroCamera);
     }
 
-    animateHero();
-
+    animate();
   }
 
   function resizeHero() {
-
     const canvas = document.querySelector("#heroCanvas");
 
     if (!canvas || !heroRenderer || !heroCamera) return;
 
-    const width = canvas.clientWidth || window.innerWidth;
-    const height = canvas.clientHeight || window.innerHeight;
+    const w = canvas.clientWidth || innerWidth;
+    const h = canvas.clientHeight || innerHeight;
 
-    heroCamera.aspect = width / height;
+    heroCamera.aspect = w / h;
     heroCamera.updateProjectionMatrix();
-
-    heroRenderer.setSize(width, height);
-
+    heroRenderer.setSize(w, h);
   }
 
-  /* =====================================================
-     7. FLOR 3D — VERSÃO CORRIGIDA
-  ===================================================== */
+  /* ======================================
+     FLOR 3D — NOVA CONSTRUÇÃO
+  ====================================== */
 
-  function create3DObject() {
-
+  function createFlower() {
     const canvas = document.querySelector("#objectCanvas");
 
     if (!canvas || !window.THREE) return;
 
-    objectScene = new THREE.Scene();
+    scene = new THREE.Scene();
 
-    objectCamera = new THREE.PerspectiveCamera(
-      38,
+    camera = new THREE.PerspectiveCamera(
+      35,
       1,
       0.1,
       100
     );
 
-    objectCamera.position.set(0, 0, 8);
+    camera.position.set(0, 0, mobile ? 8.5 : 7.5);
 
-    objectRenderer = new THREE.WebGLRenderer({
-
+    renderer = new THREE.WebGLRenderer({
       canvas,
       alpha: true,
-      antialias: !isMobile
-
+      antialias: !mobile
     });
 
-    objectRenderer.setPixelRatio(
-      Math.min(window.devicePixelRatio, isMobile ? 1.25 : 1.7)
+    renderer.setPixelRatio(
+      Math.min(window.devicePixelRatio, mobile ? 1.25 : 1.7)
     );
 
-    objectRenderer.outputEncoding = THREE.sRGBEncoding;
+    renderer.outputEncoding = THREE.sRGBEncoding;
 
-    resizeObject();
+    resizeFlower();
 
     flowerGroup = new THREE.Group();
+    scene.add(flowerGroup);
 
-    /* Materiais */
-
-    const goldMaterial = new THREE.MeshPhysicalMaterial({
-
-      color: 0xb99a60,
+    const gold = new THREE.MeshPhysicalMaterial({
+      color: 0xc5a365,
       metalness: 0.55,
-      roughness: 0.28,
+      roughness: 0.25,
       clearcoat: 1,
-      clearcoatRoughness: 0.2,
       side: THREE.DoubleSide
-
     });
 
-    const greenMaterial = new THREE.MeshPhysicalMaterial({
-
-      color: 0x164b37,
-      metalness: 0.15,
-      roughness: 0.32,
-      clearcoat: 0.8,
+    const green = new THREE.MeshPhysicalMaterial({
+      color: 0x176044,
+      metalness: 0.18,
+      roughness: 0.3,
+      clearcoat: 1,
       side: THREE.DoubleSide
-
     });
 
-    /* Pétalas */
+    // Pétalas com pivôs individuais.
+    // Cada pétala será animada pela rolagem.
 
     const petalGeometry = new THREE.SphereGeometry(
       1,
-      32,
-      24
+      40,
+      28
     );
 
-    for (let i = 0; i < 9; i++) {
+    const totalPetals = 12;
 
-      const angle = (i / 9) * Math.PI * 2;
+    for (let i = 0; i < totalPetals; i++) {
+
+      const angle = (i / totalPetals) * Math.PI * 2;
+
+      const pivot = new THREE.Group();
+
+      pivot.rotation.z = angle;
 
       const petal = new THREE.Mesh(
         petalGeometry,
-        i % 2 === 0
-          ? goldMaterial
-          : greenMaterial
+        i % 3 === 0 ? gold : green
       );
 
-      petal.scale.set(0.48, 1.12, 0.20);
+      petal.scale.set(0.48, 1.35, 0.20);
 
-      petal.position.set(
-        Math.cos(angle) * 0.62,
-        Math.sin(angle) * 0.62,
-        0
-      );
+      petal.position.y = 0.78;
 
-      petal.rotation.z = angle - Math.PI / 2;
+      pivot.add(petal);
 
-      flowerGroup.add(petal);
+      // Começa parcialmente recolhida.
+      pivot.scale.setScalar(0.18);
 
+      flowerGroup.add(pivot);
+      petals.push(pivot);
     }
 
-    /* Centro da flor */
+    // Centro dourado
 
     const center = new THREE.Mesh(
-
-      new THREE.SphereGeometry(
-        0.46,
-        32,
-        32
-      ),
-
+      new THREE.SphereGeometry(0.48, 40, 40),
       new THREE.MeshPhysicalMaterial({
-
-        color: 0xd5b879,
+        color: 0xe0c17c,
         metalness: 0.75,
         roughness: 0.2,
         clearcoat: 1
-
       })
-
     );
 
     flowerGroup.add(center);
 
-    /* Folhas */
+    // Pequenos detalhes no centro
 
-    for (let i = 0; i < 5; i++) {
-
-      const leaf = new THREE.Mesh(
-
-        new THREE.SphereGeometry(
-          1,
-          24,
-          18
-        ),
-
-        greenMaterial
-
-      );
-
-      const angle = (i / 5) * Math.PI * 2;
-
-      leaf.scale.set(0.25, 0.85, 0.12);
-
-      leaf.position.set(
-        Math.cos(angle) * 1.35,
-        Math.sin(angle) * 1.35,
-        -0.3
-      );
-
-      leaf.rotation.z = angle - Math.PI / 2;
-
-      flowerGroup.add(leaf);
-
-    }
-
-    /* Orientação frontal fixa */
-
-    flowerGroup.rotation.set(0, 0, 0);
-
-    flowerGroup.scale.set(0.85, 0.85, 0.85);
-
-    objectScene.add(flowerGroup);
-
-    /* Iluminação */
-
-    const ambient = new THREE.AmbientLight(
-      0xffffff,
-      1.1
-    );
-
-    objectScene.add(ambient);
-
-    const keyLight = new THREE.PointLight(
-      0xffd99a,
-      2.5,
-      20
-    );
-
-    keyLight.position.set(3, 4, 5);
-
-    objectScene.add(keyLight);
-
-    const greenLight = new THREE.PointLight(
-      0x2e7650,
-      2,
-      20
-    );
-
-    greenLight.position.set(-4, -2, 3);
-
-    objectScene.add(greenLight);
-
-    /* Movimento delicado sem virar de lado */
-
-    function animateObject() {
-
-      requestAnimationFrame(animateObject);
-
-      const time = Date.now() * 0.001;
-
-      if (!reduceMotion) {
-
-        flowerGroup.rotation.z += 0.0015;
-
-        flowerGroup.rotation.x =
-          Math.sin(time * 0.5) * 0.06;
-
-        flowerGroup.position.y =
-          Math.sin(time * 0.8) * 0.12;
-
-      }
-
-      objectRenderer.render(
-        objectScene,
-        objectCamera
-      );
-
-    }
-
-    animateObject();
-
-  }
-
-  function resizeObject() {
-
-    const canvas = document.querySelector("#objectCanvas");
-
-    if (!canvas || !objectRenderer || !objectCamera) return;
-
-    const width = canvas.clientWidth || window.innerWidth;
-    const height = canvas.clientHeight || 500;
-
-    objectCamera.aspect = width / height;
-    objectCamera.updateProjectionMatrix();
-
-    objectRenderer.setSize(width, height);
-
-  }
-
-  /* =====================================================
-     8. ANIMAÇÕES DE ENTRADA
-  ===================================================== */
-
-  function startHeroAnimations() {
-
-    const heroTitle = document.querySelector(".hero h1");
-    const heroText = document.querySelector(".hero p");
-
-    const heroButtons = document.querySelector(
-      ".hero .hero-buttons"
-    );
-
-    const intro = gsap.timeline({
-
-      defaults: {
-        ease: "power3.out"
-      }
-
+    const detailMaterial = new THREE.MeshStandardMaterial({
+      color: 0x987344,
+      metalness: 0.6,
+      roughness: 0.35
     });
 
-    if (heroTitle) {
+    for (let i = 0; i < 16; i++) {
+      const angle = i * Math.PI * 2 / 16;
 
-      intro.from(heroTitle, {
-
-        y: 100,
-        opacity: 0,
-        duration: 1.4,
-        delay: 0.15
-
-      });
-
-    }
-
-    if (heroText) {
-
-      intro.from(heroText, {
-
-        y: 35,
-        opacity: 0,
-        duration: 1
-
-      }, "-=0.8");
-
-    }
-
-    if (heroButtons) {
-
-      intro.from(heroButtons, {
-
-        y: 25,
-        opacity: 0,
-        duration: 0.8
-
-      }, "-=0.6");
-
-    }
-
-    if (header) {
-
-      gsap.from(header, {
-
-        y: -50,
-        opacity: 0,
-        duration: 1,
-        ease: "power3.out"
-
-      });
-
-    }
-
-    const heroImage = document.querySelector(
-      ".hero-image"
-    );
-
-    if (heroImage) {
-
-      gsap.fromTo(
-
-        heroImage,
-
-        { scale: 1.18 },
-
-        {
-          scale: 1,
-          duration: 2.2,
-          ease: "power2.out"
-        }
-
+      const detail = new THREE.Mesh(
+        new THREE.SphereGeometry(0.045, 12, 12),
+        detailMaterial
       );
 
+      detail.position.set(
+        Math.cos(angle) * 0.29,
+        Math.sin(angle) * 0.29,
+        0.39
+      );
+
+      flowerGroup.add(detail);
     }
 
+    // Iluminação
+
+    scene.add(new THREE.AmbientLight(0xffffff, 1.25));
+
+    const light1 = new THREE.PointLight(0xffd99a, 2.8, 30);
+    light1.position.set(3, 4, 6);
+    scene.add(light1);
+
+    const light2 = new THREE.PointLight(0x267c50, 2, 30);
+    light2.position.set(-4, -3, 4);
+    scene.add(light2);
+
+    const light3 = new THREE.PointLight(0xffffff, 1.3, 20);
+    light3.position.set(0, 4, -3);
+    scene.add(light3);
+
+    // A flor permanece de frente.
+    flowerGroup.rotation.set(0, 0, 0);
+
+    function animate() {
+      requestAnimationFrame(animate);
+
+      // Movimento muito leve entre as rolagens.
+      // A transformação principal será controlada pelo GSAP.
+
+      if (!reduced) {
+        flowerGroup.position.y =
+          Math.sin(Date.now() * 0.0007) * 0.07;
+      }
+
+      renderer.render(scene, camera);
+    }
+
+    animate();
   }
 
-  /* =====================================================
-     9. ANIMAÇÕES CINEMATOGRÁFICAS DE ROLAGEM
-  ===================================================== */
+  function resizeFlower() {
+    const canvas = document.querySelector("#objectCanvas");
 
-  function startScrollAnimations() {
+    if (!canvas || !renderer || !camera) return;
 
-    const sections = [
+    const w = canvas.clientWidth || innerWidth;
+    const h = canvas.clientHeight || innerHeight;
+
+    camera.aspect = w / h;
+    camera.updateProjectionMatrix();
+
+    renderer.setSize(w, h);
+  }
+
+  /* ======================================
+     ANIMAÇÃO DO HERO
+  ====================================== */
+
+  function animateHero() {
+    const title = document.querySelector(".hero h1");
+    const paragraph = document.querySelector(".hero p");
+    const image = document.querySelector(".hero-image");
+
+    const timeline = gsap.timeline();
+
+    if (title) {
+      timeline.from(title, {
+        y: 90,
+        opacity: 0,
+        duration: 1.3,
+        ease: "power3.out"
+      });
+    }
+
+    if (paragraph) {
+      timeline.from(paragraph, {
+        y: 35,
+        opacity: 0,
+        duration: 0.9
+      }, "-=0.7");
+    }
+
+    if (image) {
+      gsap.fromTo(image,
+        { scale: 1.15 },
+        { scale: 1, duration: 2, ease: "power2.out" }
+      );
+    }
+  }
+
+  /* ======================================
+     ANIMAÇÕES DAS SEÇÕES
+  ====================================== */
+
+  function animateSections() {
+    const selectors = [
       ".manifesto",
       ".nature",
-      ".object-scene",
       ".gastronomy",
       ".final-scene",
       ".contact"
     ];
 
-    /* Títulos */
-
-    sections.forEach(selector => {
-
+    selectors.forEach(selector => {
       document.querySelectorAll(selector).forEach(section => {
 
         const title = section.querySelector("h2");
 
-        if (!title) return;
-
-        gsap.fromTo(
-
-          title,
-
-          {
-            opacity: 0,
+        if (title) {
+          gsap.from(title, {
             y: 65,
-            clipPath: "inset(0 0 100% 0)"
-          },
-
-          {
-            opacity: 1,
-            y: 0,
-            clipPath: "inset(0 0 0% 0)",
-            duration: 1.2,
-            ease: "power4.out",
-
-            scrollTrigger: {
-
-              trigger: section,
-              start: "top 75%",
-              toggleActions: "play none none reverse"
-
-            }
-
-          }
-
-        );
-
-      });
-
-    });
-
-    /* Imagens com aproximação */
-
-    document.querySelectorAll(
-      ".nature img, .final-scene img"
-    ).forEach(image => {
-
-      gsap.fromTo(
-
-        image,
-
-        {
-          scale: 1.18,
-          yPercent: 4
-        },
-
-        {
-          scale: 1,
-          yPercent: -4,
-          ease: "none",
-
-          scrollTrigger: {
-
-            trigger: image.closest("section") || image,
-            start: "top bottom",
-            end: "bottom top",
-            scrub: 1.5
-
-          }
-
-        }
-
-      );
-
-    });
-
-    /* Movimento das cenas */
-
-    sections.forEach(selector => {
-
-      document.querySelectorAll(selector).forEach(section => {
-
-        const content = section.querySelector(
-          "p, .food-card, .section-content"
-        );
-
-        if (!content) return;
-
-        gsap.fromTo(
-
-          content,
-
-          { y: 35 },
-
-          {
-
-            y: -25,
-            ease: "none",
-
-            scrollTrigger: {
-
-              trigger: section,
-              start: "top bottom",
-              end: "bottom top",
-              scrub: 1
-
-            }
-
-          }
-
-        );
-
-      });
-
-    });
-
-    /* Flor 3D: cresce ao entrar na cena */
-
-    const objectSection = document.querySelector(
-      ".object-scene"
-    );
-
-    if (objectSection && flowerGroup) {
-
-      gsap.fromTo(
-
-        flowerGroup.scale,
-
-        {
-          x: 0.75,
-          y: 0.75,
-          z: 0.75
-        },
-
-        {
-          x: 0.85,
-          y: 0.85,
-          z: 0.85,
-          ease: "none",
-
-          scrollTrigger: {
-
-            trigger: objectSection,
-            start: "top 85%",
-            end: "center center",
-            scrub: 1.5
-
-          }
-
-        }
-
-      );
-
-    }
-
-    /* Cartões gastronômicos */
-
-    document.querySelectorAll(".food-card").forEach(
-      (card, index) => {
-
-        gsap.fromTo(
-
-          card,
-
-          {
-
             opacity: 0,
-            y: 80,
-            rotateX: 7,
-            scale: 0.94
-
-          },
-
-          {
-
-            opacity: 1,
-            y: 0,
-            rotateX: 0,
-            scale: 1,
-            duration: 1,
-            delay: index * 0.08,
+            duration: 1.1,
             ease: "power3.out",
-
             scrollTrigger: {
-
-              trigger: card,
-              start: "top 90%",
-              toggleActions: "play none none reverse"
-
+              trigger: section,
+              start: "top 75%"
             }
+          });
+        }
 
-          }
-
-        );
-
-      }
-    );
-
-    /* Parágrafos */
-
-    sections.forEach(selector => {
-
-      document.querySelectorAll(selector).forEach(section => {
-
-        const paragraphs = section.querySelectorAll("p");
-
-        if (!paragraphs.length) return;
-
-        gsap.from(paragraphs, {
-
-          opacity: 0,
-          y: 30,
-          duration: 0.9,
-          stagger: 0.15,
-          ease: "power2.out",
-
-          scrollTrigger: {
-
-            trigger: section,
-            start: "top 80%",
-            toggleActions: "play none none reverse"
-
-          }
-
-        });
-
-      });
-
-    });
-
-    /* Atualização das posições */
-
-    ScrollTrigger.refresh();
-
-  }
-
-  /* =====================================================
-     10. MOVIMENTO DO MOUSE NO DESKTOP
-  ===================================================== */
-
-  if (!isMobile && !reduceMotion) {
-
-    const hero = document.querySelector(".hero");
-
-    if (hero) {
-
-      hero.addEventListener("mousemove", event => {
-
-        const rect = hero.getBoundingClientRect();
-
-        const x =
-          (event.clientX - rect.left) / rect.width - 0.5;
-
-        const y =
-          (event.clientY - rect.top) / rect.height - 0.5;
-
-        const image = hero.querySelector(".hero-image");
+        const image = section.querySelector("img");
 
         if (image) {
-
-          image.style.transform =
-            `scale(1.04) translate(${x * -12}px, ${y * -12}px)`;
-
+          gsap.fromTo(image,
+            { scale: 1.18 },
+            {
+              scale: 1,
+              ease: "none",
+              scrollTrigger: {
+                trigger: section,
+                start: "top bottom",
+                end: "bottom top",
+                scrub: 1.5
+              }
+            }
+          );
         }
-
       });
+    });
 
-      hero.addEventListener("mouseleave", () => {
-
-        const image = hero.querySelector(".hero-image");
-
-        if (image) image.style.transform = "";
-
+    document.querySelectorAll(".food-card").forEach((card, index) => {
+      gsap.from(card, {
+        y: 70,
+        opacity: 0,
+        scale: 0.94,
+        duration: 1,
+        delay: index * 0.08,
+        scrollTrigger: {
+          trigger: card,
+          start: "top 90%"
+        }
       });
+    });
+  }
 
-    }
+  /* ======================================
+     FLOR CONTROLADA PELA ROLAGEM
+  ====================================== */
+
+  function animateFlowerOnScroll() {
+    const section = document.querySelector(".object-scene");
+
+    if (!section || !flowerGroup) return;
+
+    const timeline = gsap.timeline({
+      scrollTrigger: {
+        trigger: section,
+        start: "top top",
+        end: "+=150%",
+        scrub: 1.5,
+        pin: true,
+        anticipatePin: 1,
+        invalidateOnRefresh: true
+      }
+    });
+
+    // A flor cresce e ganha destaque.
+
+    timeline.to(flowerGroup.scale, {
+      x: mobile ? 1.25 : 1.55,
+      y: mobile ? 1.25 : 1.55,
+      z: mobile ? 1.25 : 1.55,
+      ease: "none",
+      duration: 1
+    }, 0);
+
+    // As pétalas se abrem uma após a outra.
+
+    petals.forEach((petal, index) => {
+      timeline.to(petal.scale, {
+        x: 1,
+        y: 1,
+        z: 1,
+        ease: "back.out(1.5)",
+        duration: 0.65
+      }, index * 0.055);
+    });
+
+    // Rotação e inclinação sincronizadas com o scroll.
+
+    timeline.to(flowerGroup.rotation, {
+      y: Math.PI * 0.65,
+      z: Math.PI * 0.12,
+      ease: "none",
+      duration: 1
+    }, 0);
+
+    // Aproximação suave da câmera.
+
+    timeline.to(camera.position, {
+      z: mobile ? 7 : 6,
+      ease: "none",
+      duration: 1
+    }, 0);
+
+    // Movimento lateral discreto.
+
+    timeline.to(flowerGroup.position, {
+      x: 0.15,
+      ease: "none",
+      duration: 1
+    }, 0);
 
   }
 
-  /* =====================================================
-     11. ANO AUTOMÁTICO
-  ===================================================== */
-
-  document.querySelectorAll("[data-year]").forEach(element => {
-
-    element.textContent = new Date().getFullYear();
-
-  });
-
-  /* =====================================================
-     12. REDIMENSIONAMENTO
-  ===================================================== */
+  /* ======================================
+     REDIMENSIONAMENTO
+  ====================================== */
 
   let resizeTimer;
 
   window.addEventListener("resize", () => {
-
     clearTimeout(resizeTimer);
 
     resizeTimer = setTimeout(() => {
-
       resizeHero();
-      resizeObject();
+      resizeFlower();
 
       if (window.ScrollTrigger) {
         ScrollTrigger.refresh();
       }
-
-    }, 200);
-
+    }, 250);
   });
 
 });
